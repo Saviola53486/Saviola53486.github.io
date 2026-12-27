@@ -1,0 +1,135 @@
+'use strict';
+const el=id=>document.getElementById(id);
+const labels={overview:'Overview',matches:'Matches',strategies:'Strategies',analytics:'Analytics',plan1:'Plan 1',plan2:'Plan 2',plan3:'Plan 3','official-predictions':'Official predictions','strategy-match-details':'Strategy details'};
+const localPages=['matches','plan1','plan2','plan3','analytics','strategies','strategy-match-details'];
+let rows, snapshot, dirty=false, version=0, current, frames=new Map(), theme={ok:true,theme:'ocean',revision:0};
+try{theme=JSON.parse(localStorage.getItem('fa.local.theme'))||theme}catch{}
+function csv(text){
+ const lines=[]; let row=[],v='',q=false;
+ text=text.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n')+'\n';
+ for(let i=0;i<text.length;i++){
+   const c=text[i];
+   if(c==='"'){if(q&&text[i+1]==='"'){v+='"';i++}else q=!q}
+   else if(!q&&(c===','||c==='\n')){row.push(v.trim());v='';if(c==='\n'){if(row.some(Boolean))lines.push(row);row=[]}}
+   else v+=c;
+ }
+ if(q||lines.length<2)throw Error('The CSV is empty or incomplete.');
+ const head=lines.shift(), names=['ID','Source Sheet','Source Row','Date','Home Team','Away Team','Home Odds','Draw Odds','Away Odds','Full-Time Score','League','Kick-off Time','Half-Time Score','Country'];
+ const cols=names.map(x=>head.indexOf(x));
+ if(cols.slice(0,10).includes(-1))throw Error('Choose the Matches export with ID, sheet, row, date, teams, odds and full-time score.');
+ return lines.map((r,i)=>{
+   if(r.length!==head.length)throw Error('Incorrect column count on record '+(i+1));
+   const [id,s,source,date,home,away,h,d,a,score,league,kickoffTime,halfTimeScore,country]=cols.map(j=>r[j]??'');
+   const price=x=>['','—','-'].includes(x)?null:Number(x);
+   return {id,revision:1,sheet:Number(s),sourceRow:source?Number(source):null,date,home,away,homeOdds:price(h),drawOdds:price(d),awayOdds:price(a),score:/^(—|-|upcoming)$/i.test(score)?'':score,league,country,kickoffTime,halfTimeScore};
+ }).sort((a,b)=>a.sheet-b.sheet||(a.sourceRow??1e9)-(b.sourceRow??1e9));
+}
+function validate(data){
+ if(!Array.isArray(data))throw Error('Missing match list.');
+ const seen=new Set();
+ for(const [i,r] of data.entries()){
+  if(!r||!['date','score','league','country','kickoffTime','halfTimeScore'].every(k=>r[k]==null||typeof r[k]==='string')||
+   (r.score&&!/^\s*\d+\s*[-:–]\s*\d+\s*$/.test(r.score))||
+   typeof r.id!=='string'||!r.id.trim()||seen.has(r.id)||!Number.isInteger(r.sheet)||r.sheet<1||r.sheet>7||
+   !Number.isSafeInteger(r.revision)||r.revision<1||![r.home,r.away].every(t=>typeof t==='string'&&t.trim())||
+   [r.homeOdds,r.drawOdds,r.awayOdds].some(x=>x!=null&&(!Number.isFinite(x)||x<=1))||
+   Object.values(r).some(x=>typeof x==='string'&&/[<>\u0000]/.test(x)))throw Error('Invalid match or duplicate ID at record '+(i+1)+'.');
+  seen.add(r.id);
+ }
+}
+function update(){
+ el('status').textContent=(snapshot?'Read only · '+snapshot.at.slice(0,10):'Local research')+' · '+rows.length.toLocaleString()+(rows.length===1?' match':' matches')+(dirty?' · Unsaved changes':'');
+}
+function available(page){return Object.hasOwn(labels,page)&&(snapshot||localPages.includes(page))}
+function show(path,replace=false){
+ const u=new URL(path,location.href), page=u.pathname.split('/').pop().replace(/\.html$/,'')||'matches';
+ if(page==='strategies'&&current?.title==='Strategy details'&&frames.has('strategies'))u.search='';
+ if(!available(page)){alert('This section needs a desktop snapshot or the private server.');return}
+ const key=page+u.search;
+ if(page==='strategy-match-details')for(const [id,x] of frames)if(id!==key&&id.startsWith('strategy-match-details')){x.remove();frames.delete(id)}
+ if(current)current.hidden=true;
+ let f=frames.get(key);
+ if(!f){
+  f=document.createElement('iframe');f.title=labels[page];f.src='./'+page+'.html'+u.search+u.hash;
+  frames.set(key,f);el('app').append(f);
+ }else if(u.hash&&f.contentWindow.location.hash!==u.hash)f.contentWindow.location.hash=u.hash;
+ f.hidden=false;current=f;el('go').value=page==='strategy-match-details'?'':page;
+ if(!replace&&location.hash!=='#'+key+u.hash)history.pushState({},'','#'+key+u.hash);
+}
+function openData(obj){
+ const snap=obj?.format==='fa.snapshot.1'?obj:null;
+ if(!snap&&obj?.format!=='fa.local.1')throw Error('Open a Football Analytics workspace or a full Matches CSV.');
+ const data=snap?snap.research?.matches:obj.rows;
+ validate(data);
+ if(snap&&(!Number.isFinite(Date.parse(snap.at))||snap.research.manager?.eligibilityPolicy!=='qualified-only-v1'||snap.research.manager?.eligibleCount!==snap.research.manager?.verifiedActiveRules?.length||snap.official?.researchReplayed!==false||snap.official?.summary?.recorded!==snap.official?.decisions?.length||!snap.at||!snap.research.manager?.verified||snap.health?.records!==data.length||!snap.official?.ok||snap.research.replay?.datasetHash!==snap.research.manager.datasetHash))throw Error('Desktop export incomplete. Generate a new snapshot.');
+ rows=data;snapshot=snap;dirty=false;version++;window.workspace.cache={};
+ el('error').textContent='';el('go').replaceChildren(...Object.keys(labels).filter(k=>available(k)&&k!=='strategy-match-details').map(k=>new Option(labels[k],k)));
+ el('app').hidden=false;el('start').hidden=true;el('save').hidden=!!snap;
+ update();show(snap?'overview':'matches');
+}
+el('file').onchange=async e=>{
+ try{const f=e.target.files[0];if(!f)return;const text=await f.text();openData(/\.csv$/i.test(f.name)?{format:'fa.local.1',rows:csv(text)}:JSON.parse(text))}
+ catch(err){el('error').textContent=err.message}finally{e.target.value=''}
+};
+el('blank').onclick=()=>openData({format:'fa.local.1',rows:[]});
+el('go').onchange=e=>show(e.target.value);
+el('save').onclick=()=>{
+ const link=document.createElement('a');link.download='FA_Local_'+new Date().toISOString().slice(0,10)+'.json';
+ link.href=URL.createObjectURL(new Blob([JSON.stringify({format:'fa.local.1',rows})],{type:'application/json'}));
+ document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+ dirty=false;update();el('status').textContent+=' · Check Downloads';
+};
+el('close').onclick=()=>{
+ if(dirty&&!confirm('Discard unsaved local changes?'))return;
+ for(const f of frames.values())f.remove();frames.clear();rows=snapshot=current=null;window.workspace.cache={};dirty=false;
+ history.replaceState({},'',location.pathname);el('app').hidden=true;el('start').hidden=false;el('error').textContent='';
+};
+addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
+addEventListener('popstate',()=>{if(rows)show(location.hash.slice(1)||(snapshot?'overview':'matches'),true)});
+function change(path,method,item,headers){
+ if(snapshot)throw Error('This snapshot is read only.');
+ const id=method==='POST'?item?.[0]?.id:decodeURIComponent(path.slice('/api/matches/'.length));
+ const i=rows.findIndex(r=>r.id===id), old=rows[i];
+ let next=rows.slice(),rev;
+ if(method==='POST'&&path==='/api/matches'&&item.length===1){
+  if(old)throw Error('This ID already exists.');
+  next.push({...item[0],revision:rev=1,sourceRow:null});
+ }else if(old&&method==='PUT'&&id===item.id&&item.revision===old.revision){
+  next[i]={...old,...item,revision:rev=old.revision+1};
+ }else if(old&&method==='DELETE'&&Number(headers.get('If-Match'))===old.revision)next.splice(i,1);
+ else throw Error('Record changed or unavailable. Refresh the match list.');
+ validate(next);rows=next;dirty=true;version++;update();
+ for(const [k,f] of frames)if(f!==current){f.remove();frames.delete(k)}
+ window.workspace.cache={};return {ok:true,local:true,revisions:{[id]:rev}};
+}
+window.workspace={cache:{},show,available,get snapshot(){return !!snapshot},get version(){return version},
+ request(path,params,method,body,headers){
+  if(path==='/api/ui-theme'){
+   if(method==='POST'){theme={ok:true,theme:body.theme,revision:theme.revision+1};try{localStorage.setItem('fa.local.theme',JSON.stringify(theme))}catch{}}
+   return theme;
+  }
+  if(method!=='GET'){
+   if(/^\/api\/matches(?:\/[^/]+)?$/.test(path))return change(path,method,body,headers);
+   throw Error('This action requires the private server.');
+  }
+  if(path==='/api/matches')return rows;
+  if(path==='/api/health')return snapshot?.health;
+  if(path.endsWith('-logos'))return {};
+  if(!snapshot)return;
+  return ({
+   '/api/analytics/research-snapshot':snapshot.research,
+   '/api/strategy-authority/central-verification':snapshot.research.manager,
+   '/api/plan2/decision-replay':snapshot.research.replay,
+   '/api/predictions/recorded':snapshot.official,
+   '/api/strategy-authority/behaviour-evidence':snapshot.behaviour,
+   '/api/strategy-authority/lifecycle-history':snapshot.history?.[params.get('key')],
+   '/api/strategy-authority/preview':snapshot.preview,
+   '/api/team-identity/status':snapshot.identity,
+   '/api/importer/status':snapshot.importer
+  })[path];
+ }};
+if('serviceWorker' in navigator){
+ navigator.serviceWorker.register('./worker.js',{scope:'./'}).then(()=>navigator.serviceWorker.ready).then(()=>{
+  el('ready').textContent='Offline pages ready';
+ }).catch(()=>{el('ready').textContent='Offline cache unavailable'});
+}

@@ -1,0 +1,2208 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob:; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; connect-src 'none'; img-src 'self' blob: data:; font-src 'self' data:; object-src 'none'; form-action 'none'; base-uri 'none'"><script src="./bridge.js"></script>
+<script id="fa9-v6-prepaint">
+/* FA_RENDER_PREPAINT_V1: choose before shared assets; preserve offline intent. */
+(()=>{
+ const server = null; /* FA_RENDER_SERVER_SNAPSHOT */
+ const allowed=new Set(["ocean","midnight","emerald","royal","graphite","coral","arctic","rose","terra","slate","crimson","aurora","porcelain-lilac","champagne-pearl","sage-meadow","mint-breeze","lavender-mist","peach-blossom","ivory-gold","pistachio-cream","sky-sorbet","blush-rose","lemon-chiffon","jade-mist","buttercup-ivory","orchid-bloom","seafoam-pearl","cinnamon-cream","apricot-glow","periwinkle-cloud","dusty-mauve","olive-linen","powder-blue","coral-pearl","pearl-turquoise","sand-dune","wisteria-light","berry-cream","mocha-latte","sunflower-milk","eucalyptus-fog","ocean-glass","frost-mint","ruby-pearl","honey-amber","twilight-lilac","fern-silk","cloud-iris","clay-blush","aqua-linen"]);
+ const dark=new Set(['midnight','graphite','crimson','aurora']);
+ const key='footballAnalyticsOverviewSettings';
+ const get=k=>{try{return localStorage.getItem(k)}catch(_){return null}};
+ const parse=(k,fallback)=>{try{return JSON.parse(get(k))??fallback}catch(_){return fallback}};
+ const norm=t=>t==='dark'?'midnight':t==='light'?'ocean':allowed.has(t)?t:null;
+ const validRev=r=>Number.isSafeInteger(r)&&r>=0;
+ const raw=parse(key,{}); const prefs=raw&&typeof raw==='object'&&!Array.isArray(raw)?raw:{};
+ const local=norm(prefs.theme); const revText=get('faSharedThemeRevisionV1');
+ const rev=revText===null?null:Number(revText);
+ const pending=parse('faSharedThemePendingV1',null);
+ const remote=server&&allowed.has(server.theme)&&validRev(server.revision)?server:null;
+ const useRemote=remote&&(!validRev(rev)||remote.revision>=rev||!local);
+ let theme=useRemote?remote.theme:(local||(remote&&remote.theme)||'ocean');
+ if(pending&&allowed.has(pending.theme)&&(pending.baseRevision===null||validRev(pending.baseRevision))){
+   const conflict=useRemote&&remote.theme!==pending.theme&&remote.revision>(pending.baseRevision??0);
+   if(!conflict)theme=pending.theme;
+ }
+ const root=document.documentElement;
+ root.dataset.faTheme=theme; root.dataset.faThemeMode=dark.has(theme)?'dark':'light';
+ root.style.colorScheme=dark.has(theme)?'dark':'light';
+ if(prefs.theme!==theme){try{localStorage.setItem(key,JSON.stringify({...prefs,theme}))}catch(_){}}
+ if(useRemote&&(!pending||theme===remote.theme)){try{localStorage.setItem('faSharedThemeRevisionV1',String(remote.revision))}catch(_){}}
+ const sync=()=>{if(!document.body)return false;document.body.classList.toggle('theme-dark',dark.has(root.dataset.faTheme));return true};
+ if(!sync()){const observer=new MutationObserver(()=>{if(sync())observer.disconnect()});observer.observe(root,{childList:true})}
+})();
+</script><script src="./app-client.js"></script><link rel="stylesheet" href="./sidebar.css"><script defer src="./sidebar.js"></script>
+
+
+
+
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Strategy Match Details · Football Analytics</title>
+<style>
+:root{--navy:var(--fa9-nav,#071a34);--blue:var(--fa9-accent,#1265f5);--ink:var(--fa9-text,#102447);--muted:var(--fa9-muted,#62799f);--line:var(--fa9-line,#dbe6f5);--bg:var(--fa9-bg,#eef4fd);--green:var(--fa9-positive,#078b59);--red:var(--fa9-negative,#df3450)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:13px Inter,Segoe UI,Arial,sans-serif;color:var(--ink)}.app{display:grid;grid-template-columns:205px minmax(0,1fr);gap:16px;padding:12px;min-height:100vh}.sidebar{background:var(--navy);border-radius:10px;min-height:calc(100vh - 24px);color:#dce7f8;padding:12px}.main{min-width:0}.page-head{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:8px 4px 18px}.eyebrow{font-size:10px;font-weight:800;letter-spacing:1.2px;color:var(--fa9-muted,#6480ad);text-transform:uppercase}.page-head h1{font-size:24px;margin:6px 0}.page-head p{margin:0;color:var(--muted);font-size:12px}.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--fa9-surface,#fff);border-radius:8px;padding:9px 12px;color:var(--fa9-accent,#17457f);text-decoration:none;font-weight:700;cursor:pointer}.btn.primary{background:var(--blue);color:var(--fa9-buttonText,#fff);border-color:var(--blue)}.section-label{display:flex;gap:8px;align-items:center;margin:8px 0 12px;font-size:10px;letter-spacing:1px;font-weight:800;color:var(--fa9-muted,#5b79a8);text-transform:uppercase}.section-number{background:#e1edff;color:#1769ff;border-radius:5px;padding:4px 6px}.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:16px}.kpi{position:relative;display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,var(--fa9-surface,#fff),var(--fa9-soft,#f6f9ff));border:1px solid #dce7f8;border-radius:14px;padding:16px;box-shadow:0 5px 15px #163b6b0b;overflow:hidden;min-height:100px}.kpi:after{content:"";position:absolute;right:-22px;top:-30px;width:90px;height:90px;border-radius:50%;background:var(--tint,#e6efff)}.kpi-icon{width:42px;height:42px;border-radius:11px;background:var(--tint,#e6efff);color:var(--accent,#1769ff);display:grid;place-items:center;font-size:20px;font-weight:800;flex:0 0 auto;z-index:1}.kpi-label{font-size:10px;text-transform:uppercase;letter-spacing:.4px;color:var(--fa9-muted,#647da5);font-weight:800}.kpi-num{font-size:23px;font-weight:850;margin-top:5px;white-space:nowrap}.kpi-sub{font-size:10px;color:var(--fa9-muted,#7185a6);margin-top:4px}.panel{background:var(--fa9-surface,#fff);border:1px solid var(--line);border-radius:12px;box-shadow:0 5px 18px #173c6b0b;margin-bottom:16px;overflow:hidden}.panel-head{padding:15px 17px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px}.panel-head h2{font-size:15px;margin:0}.panel-head p{font-size:11px;color:var(--muted);margin:5px 0 0}.filters{display:flex;gap:10px;padding:12px 14px;flex-wrap:wrap}.field{border:1px solid var(--line);border-radius:7px;padding:8px 10px;background:var(--fa9-surface,#fff);color:var(--ink);font:inherit}.field.search{flex:1;min-width:220px}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:900px}th{background:var(--fa9-soft,#f4f8fe);color:var(--fa9-muted,#58739d);font-size:10px;text-transform:uppercase;letter-spacing:.4px;text-align:left;padding:11px 12px;border-bottom:1px solid var(--line)}td{padding:12px;border-bottom:1px solid var(--fa9-line,#e8eef8);font-size:11px}tbody tr:hover{background:var(--fa9-soft,#f8fbff)}.tag{display:inline-block;padding:5px 8px;border-radius:6px;font-size:10px;font-weight:800}.win{background:var(--fa9-successbg,#e0f7ec);color:var(--fa9-positive,#078b59)}.loss{background:var(--fa9-dangerbg,#ffe8ed);color:var(--fa9-negative,#d92e4c)}.balance{font-weight:800;color:var(--green)}.negative{color:var(--red)}.empty{padding:28px;text-align:center;color:var(--muted)}.foot{padding:12px 15px;color:var(--muted);font-size:11px}@media(max-width:1100px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:800px){.app{display:block;padding:8px}.sidebar{display:none}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.page-head{align-items:flex-start;flex-direction:column}}@media(max-width:480px){.kpis{grid-template-columns:1fr}.kpi-num{font-size:21px}}
+</style><style id="fa-smd-theme-v1">
+/* FA_SMD_THEME_V1: Strategy Match Details page. Presentation only. */
+html[data-fa-theme] body .strategy-match-main {
+  --smd-panel:var(--fa9-surface,#fff);
+  --smd-soft:var(--fa9-soft,#f6faff);
+  --smd-ink:var(--fa9-text,#112b51);
+  --smd-muted:color-mix(in srgb,var(--fa9-text,#112b51) 81%,var(--fa9-surface,#fff));
+  --smd-border:var(--fa9-line,#d6e4f7);
+  --smd-accent:var(--fa9-button,#0866dc);
+  --smd-on-accent:var(--fa9-buttonText,#fff);
+  --smd-positive:var(--fa9-positive,#07814f);
+  --smd-negative:var(--fa9-negative,#ba2646);
+  --smd-warning:var(--fa9-warn,#9a6100);
+  --smd-accent-soft:color-mix(in srgb,var(--fa9-hero1,#1350a4) 13%,var(--smd-panel));
+  --smd-warn-soft:color-mix(in srgb,var(--fa9-warn,#9a6100) 12%,var(--smd-panel));
+  --smd-hero-start:color-mix(in srgb,var(--fa9-hero1,#1350a4) 90%,black);
+  --smd-hero-end:color-mix(in srgb,var(--fa9-hero2,#1972c5) 72%,black);
+  color:var(--smd-ink);
+}
+/* Breadcrumb, back button, top summary and hero. */
+html[data-fa-theme] body .strategy-match-main .strategy-detail-topline,
+html[data-fa-theme] body .strategy-match-main .section-label,
+html[data-fa-theme] body .strategy-match-main .eyebrow { color:var(--smd-muted)!important; }
+html[data-fa-theme] body .strategy-match-main .strategy-back,
+html[data-fa-theme] body .strategy-match-main .btn:not(.primary) {
+  background:var(--smd-panel)!important;color:var(--smd-ink)!important;border-color:var(--smd-border)!important;
+}
+html[data-fa-theme] body .strategy-match-main .strategy-back:is(:hover,:focus-visible),
+html[data-fa-theme] body .strategy-match-main .btn:not(.primary):hover {background:var(--smd-accent-soft)!important;}
+html[data-fa-theme] body .strategy-match-main .strategy-detail-hero {
+  background:linear-gradient(112deg,var(--smd-hero-start),var(--smd-hero-end))!important;
+  border-color:color-mix(in srgb,var(--smd-hero-start) 75%,white)!important;color:#fff!important;
+}
+html[data-fa-theme] body .strategy-match-main .strategy-detail-hero:after { background:rgba(255,255,255,.055)!important; }
+html[data-fa-theme] body .strategy-match-main .strategy-hero-label {
+  background:rgba(255,255,255,.12)!important;color:#fff!important;border-color:rgba(255,255,255,.42)!important;
+  font-size:10px!important;
+}
+html[data-fa-theme] body .strategy-match-main .strategy-detail-hero :is(h1,.strategy-detail-hero-main>p),
+html[data-fa-theme] body .strategy-match-main .strategy-rule-meta :is(small,b,.strategy-stake-meta) {
+  color:#fff!important;opacity:1!important;
+}
+html[data-fa-theme] body .strategy-match-main .strategy-rule-meta small {font-size:10px!important;}
+html[data-fa-theme] body .strategy-match-main .strategy-rule-meta b,
+html[data-fa-theme] body .strategy-match-main .strategy-rule-meta .strategy-stake-meta {font-size:11px!important;}
+html[data-fa-theme] body .strategy-match-main .strategy-detail-hero-main>p {font-size:12px!important;}
+html[data-fa-theme] body .strategy-match-main .strategy-lifecycle-badge {border-color:rgba(175,255,206,.7)!important;background:#124d39!important;color:#fff!important;font-size:10px!important;}
+html[data-fa-theme] body .strategy-match-main .strategy-lifecycle-badge.returned {border-color:#ffe5a8!important;background:#5a3418!important;color:#fff!important;}
+html[data-fa-theme] body .strategy-match-main .strategy-lifecycle-badge.candidate {border-color:rgba(255,255,255,.68)!important;background:rgba(0,0,0,.45)!important;color:#fff!important;}
+html[data-fa-theme] body .strategy-match-main .strategy-performance-summary,
+html[data-fa-theme] body .strategy-match-main :is(.strategy-match-panel,.strategy-graph-panel,.strategy-insight-panel) {
+  background:var(--smd-panel)!important;color:var(--smd-ink)!important;border-color:var(--smd-border)!important;
+}
+html[data-fa-theme] body .strategy-match-main :is(.strategy-performance-heading,.strategy-performance-row,.strategy-performance-note,.strategy-match-footer) {
+  border-color:var(--smd-border)!important;
+}
+html[data-fa-theme] body .strategy-match-main :is(.strategy-performance-heading h2,.strategy-performance-row dd,.strategy-match-heading h2,
+.strategy-graph-title h2,.strategy-insight-heading h2,.strategy-graph-summary dd,.strategy-insight-metric strong,
+.strategy-insight-chart-heading strong,.strategy-analysis-bar-copy strong,.strategy-wfe-insufficient strong) {color:var(--smd-ink)!important;}
+html[data-fa-theme] body .strategy-match-main :is(.strategy-performance-heading p,.strategy-performance-heading>span,.strategy-performance-row dt,.strategy-performance-note,
+.strategy-match-heading p,.strategy-graph-title p,.strategy-graph-note,.strategy-graph-summary dt,.strategy-graph-summary h3,
+.strategy-insight-heading p,.strategy-insight-metric>span,.strategy-insight-metric small,.strategy-analysis-sample,
+.strategy-insight-chart-heading span,.strategy-insight-footnote,.strategy-insight-footnote strong,
+.strategy-page-count,.strategy-page-note,.strategy-pagination-controls label,.strategy-match-footer,
+.strategy-analysis-bar-copy span,.strategy-analysis-scope-label,.strategy-wfe-topline span,
+.strategy-fold-bar>span,.strategy-wfe-compare,.strategy-wfe-insufficient p) {color:var(--smd-muted)!important;opacity:1!important;}
+html[data-fa-theme] body .strategy-match-main :is(.strategy-performance-heading p,.strategy-match-heading p,.strategy-performance-note,.strategy-graph-note,.strategy-insight-heading p,.strategy-insight-footnote) {font-size:11px!important;}
+html[data-fa-theme] body .strategy-match-main :is(.strategy-performance-heading>span,.strategy-match-footer,.strategy-page-note) {font-size:10px!important;}
+html[data-fa-theme] body .strategy-match-main .strategy-performance-note {background:var(--smd-soft)!important;}
+html[data-fa-theme] body .strategy-match-main :is(.positive,.balance:not(.negative),.insight-positive) {color:var(--smd-positive)!important;}
+html[data-fa-theme] body .strategy-match-main :is(.negative,.balance.negative,.insight-negative) {color:var(--smd-negative)!important;}
+/* Charts, chart summaries, period controls and pagination. */
+html[data-fa-theme] body .strategy-match-main :is(.strategy-graph-periods,.strategy-graph-summary,.strategy-wfe-fold-chart,.strategy-wfe-compare) {
+  background:var(--smd-soft)!important;border-color:var(--smd-border)!important;color:var(--smd-ink)!important;
+}
+html[data-fa-theme] body .strategy-match-main :is(.strategy-graph-summary h3,.strategy-insight-header) {
+  background:var(--smd-accent-soft)!important;color:var(--smd-ink)!important;border-color:var(--smd-border)!important;
+}
+html[data-fa-theme] body .strategy-match-main :is(.strategy-graph-summary dl>div,.strategy-match-footer,
+.strategy-insight-panel,.strategy-wfe-table-wrap,.strategy-drawdown-chart) {border-color:var(--smd-border)!important;}
+html[data-fa-theme] body .strategy-match-main :is(.strategy-graph-icon,.strategy-insight-icon.forward-icon,.strategy-fold-chip) {
+  background:var(--smd-accent-soft)!important;color:var(--smd-ink)!important;
+}
+html[data-fa-theme] body .strategy-match-main .strategy-insight-icon.drawdown-icon {
+  background:var(--fa9-dangerbg,#fef0f2)!important;color:var(--smd-negative)!important;
+}
+html[data-fa-theme] body .strategy-match-main :is(.strategy-period-btn:not(.active),.strategy-page-btn:not(.current),.strategy-page-size) {
+  color:var(--smd-ink)!important;background:var(--smd-panel)!important;border-color:var(--smd-border)!important;
+}
+html[data-fa-theme] body .strategy-match-main :is(.strategy-period-btn.active,.strategy-page-btn.current) {
+  color:var(--smd-on-accent)!important;background:var(--smd-accent)!important;border-color:var(--smd-accent)!important;
+}
+html[data-fa-theme] body .strategy-match-main .strategy-page-btn:hover:not(:disabled):not(.current){background:var(--smd-accent-soft)!important;}
+/* Match registry, filters and distinct odds columns. */
+html[data-fa-theme] body .strategy-match-main :is(.strategy-match-filters .field,.strategy-analysis-scope) {
+  background:var(--smd-panel)!important;color:var(--smd-ink)!important;border-color:var(--smd-border)!important;
+}
+html[data-fa-theme] body .strategy-match-main :is(.strategy-match-table-wrap,.strategy-wfe-table-wrap) {border-color:var(--smd-border)!important;}
+html[data-fa-theme] body .strategy-match-main :is(.strategy-match-table,.strategy-wfe-table) thead th {
+  background:var(--smd-soft)!important;color:var(--smd-ink)!important;border-color:var(--smd-border)!important;font-size:10px!important;
+}
+html[data-fa-theme] body .strategy-match-main :is(.strategy-match-table,.strategy-wfe-table) tbody td {
+  background:var(--smd-panel)!important;color:var(--smd-ink)!important;border-color:var(--smd-border)!important;font-size:10px!important;
+}
+html[data-fa-theme] body .strategy-match-main :is(.strategy-match-table,.strategy-wfe-table) tbody tr:nth-child(even) td {
+  background:var(--smd-soft)!important;
+}
+html[data-fa-theme] body .strategy-match-main .strategy-match-table :is(th,td):nth-child(4) {
+  background:var(--smd-warn-soft)!important;color:var(--smd-ink)!important;border-color:var(--smd-border)!important;
+}
+html[data-fa-theme] body .strategy-match-main .strategy-match-table :is(th,td):nth-child(5) {
+  background:var(--smd-accent-soft)!important;color:var(--smd-ink)!important;border-color:var(--smd-border)!important;
+}
+html[data-fa-theme] body .strategy-match-main :is(.match-date-cell strong,.match-fixture-cell strong) {color:var(--smd-ink)!important;font-size:10px!important;}
+html[data-fa-theme] body .strategy-match-main :is(.match-date-cell span,.match-fixture-cell small) {color:var(--smd-muted)!important;font-size:10px!important;}
+html[data-fa-theme] body .strategy-match-main :is(.score-pill,.strategy-match-count,.strategy-insight-pill,.strategy-wfe-status,.strategy-wfe-status.pending) {
+  background:var(--smd-accent-soft)!important;color:var(--smd-ink)!important;border-color:var(--smd-border)!important;
+}
+html[data-fa-theme] body .strategy-match-main :is(.strategy-match-table .tag.win) {background:var(--fa9-successbg,#eaf9ef)!important;color:var(--smd-positive)!important;}
+html[data-fa-theme] body .strategy-match-main :is(.strategy-match-table .tag.loss) {background:var(--fa9-dangerbg,#fef0f2)!important;color:var(--smd-negative)!important;}
+/* Drawdown and walk-forward cards. */
+html[data-fa-theme] body .strategy-match-main :is(.strategy-analysis-bar,.strategy-insight-metric,.strategy-wfe-insufficient,.strategy-wfe-fold-chart) {
+  background:var(--smd-soft)!important;color:var(--smd-ink)!important;border-color:var(--smd-border)!important;
+}
+html[data-fa-theme] body .strategy-match-main :is(.strategy-wfe-table .strategy-fold-chip,.strategy-fold-track) {
+  background:var(--smd-accent-soft)!important;color:var(--smd-ink)!important;
+}
+html[data-fa-theme] body .strategy-match-main :is(.strategy-analysis-caution,.strategy-wfe-insufficient) {
+  border-color:color-mix(in srgb,var(--smd-warning) 35%,var(--smd-border))!important;
+}
+html[data-fa-theme] body .strategy-match-main :is(button,select,input,a):focus-visible {outline:2px solid var(--smd-accent)!important;outline-offset:2px;}
+/* Keep explicit mobile layout breakpoints; no forced page width or horizontal scroll. */
+</style>
+
+<style id="strategy-match-page-redesign-styles">
+.strategy-match-main{padding-bottom:24px}
+.strategy-detail-topline{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:2px 0 10px;color:#7185a0;font-size:9px;font-weight:800;letter-spacing:1px}
+.strategy-back{display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:0 13px;border:1px solid #dbe5f0;border-radius:9px;background:var(--fa9-surface,#fff);color:#1c4f83;font-size:10px;font-weight:750;letter-spacing:0;text-decoration:none;white-space:nowrap}
+.strategy-back:hover{border-color:#9fc0e8;background:var(--fa9-soft,#f8fbff)}
+.strategy-detail-hero{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;align-items:start;align-content:space-between;min-height:288px;margin-bottom:0;padding:19px 23px 14px;border:1px solid #4a98f0;border-radius:17px;background:linear-gradient(112deg,#1555ac 0%,#1976d2 60%,#2589e5 100%);color:#fff;box-shadow:0 7px 22px #1d64b12b;overflow:hidden}
+.strategy-detail-hero:after{content:"";position:absolute;right:8%;top:-70px;width:210px;height:210px;border-radius:50%;background:var(--fa9-surface,#fff)fff0a;pointer-events:none}
+.strategy-detail-hero-main{position:relative;z-index:1;min-width:0}
+.strategy-hero-label{display:inline-flex;align-items:center;min-height:21px;padding:0 10px;border:1px solid #ffffff35;border-radius:12px;background:var(--fa9-surface,#fff)fff1f;color:#d5e6ef;font-size:8px;font-weight:800;letter-spacing:.8px}
+.strategy-detail-hero h1{margin:10px 0 4px;color:#fff;font-size:24px;line-height:1.2}
+.strategy-detail-hero-main>p{margin:0;color:#c5d8e4;font-size:11px;line-height:1.45}
+.strategy-lifecycle-badge{position:relative;z-index:1;display:inline-flex;align-items:center;gap:8px;margin-top:4px;padding:7px 11px;border:1px solid #55a48a;border-radius:16px;background:#0a433e;color:#d9f7e3;font-size:8px;font-weight:800;letter-spacing:.35px;white-space:nowrap}
+.strategy-lifecycle-badge.returned{border-color:#dca868;background:#583b1b;color:#ffedcf}
+.strategy-rule-meta{position:relative;z-index:1;grid-column:1/-1;display:flex;align-items:center;gap:22px;margin-top:6px;padding-top:10px;border-top:1px solid #ffffff2f}
+.strategy-rule-meta>span{display:grid;gap:3px;min-width:0}
+.strategy-rule-meta small{color:#aac5d7;font-size:7px;font-weight:800;letter-spacing:.65px}
+.strategy-rule-meta b{color:#fff;font-size:9px;font-weight:700}
+.strategy-rule-meta .strategy-stake-meta{display:block;margin-left:auto;color:#c4d9e5;font-size:9px}
+.strategy-detail-overview{display:grid;grid-template-columns:minmax(310px,.92fr) minmax(0,1.25fr);gap:12px;align-items:stretch;margin-bottom:15px}
+.strategy-performance-summary{min-width:0;overflow:hidden;border:1px solid #e0e8f1;border-radius:16px;background:var(--fa9-surface,#fff);box-shadow:0 7px 22px #18324f08}
+.strategy-performance-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:62px;padding:12px 17px;border-bottom:1px solid #e5ebf2}
+.strategy-performance-heading h2{margin:0;color:#142b49;font-size:14px}
+.strategy-performance-heading p{margin:4px 0 0;color:#71839a;font-size:9px}
+.strategy-performance-heading>span{color:#71839a;font-size:8px;font-weight:800;letter-spacing:.6px;white-space:nowrap}
+.strategy-performance-rows{margin:0;padding:0 17px}
+.strategy-performance-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:14px;min-height:43px;border-bottom:1px solid #e9eef4}
+.strategy-performance-row:last-child{border-bottom:0}
+.strategy-performance-row dt{color:#5d7189;font-size:10px;font-weight:650}
+.strategy-performance-row dd{margin:0;color:#142f4d;font-size:15px;font-weight:800;letter-spacing:-.02em;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.strategy-performance-row dd.positive{color:#078653}
+.strategy-performance-row dd.negative{color:#d92d4a}
+.strategy-performance-note{padding:10px 17px;border-top:1px solid #e5ebf2;background:#f8fafc;color:#74869a;font-size:9px}
+.strategy-match-panel{overflow:hidden;border:1px solid #e0e8f1!important;border-radius:16px!important;background:var(--fa9-surface,#fff)!important;box-shadow:0 7px 22px #18324f08!important}
+.strategy-match-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:17px 20px 12px}
+.strategy-match-heading h2{margin:0;color:#142b49;font-size:15px}
+.strategy-match-heading p{margin:5px 0 0;color:#71839a;font-size:9px}
+.strategy-match-count{display:inline-flex;align-items:center;justify-content:center;min-height:25px;padding:0 11px;border:1px solid #d8e8f7;border-radius:14px;background:#edf5fc;color:#1b5ea4;font-size:9px;font-weight:800;white-space:nowrap}
+.strategy-match-filters{display:grid!important;grid-template-columns:minmax(0,1fr) 150px 180px!important;gap:9px!important;margin:0 16px 12px!important;padding:0!important}
+.strategy-match-filters .field{box-sizing:border-box!important;width:100%!important;min-width:0!important;height:35px!important;margin:0!important;padding:0 11px!important;border:1px solid #dce6f1!important;border-radius:8px!important;background:var(--fa9-surface,#fff)!important;color:#36506c!important;font-size:9px!important}
+.strategy-match-table-wrap{overflow-x:auto!important;margin:0 16px!important;border:1px solid #e3eaf2!important;border-radius:10px!important}
+.strategy-match-table{width:100%!important;min-width:870px!important;border-collapse:separate!important;border-spacing:0!important}
+.strategy-match-table thead th{height:31px!important;padding:0 9px!important;background:#f4f7fb!important;color:#73869e!important;font-size:7px!important;font-weight:800!important;letter-spacing:.55px!important;text-align:left!important;white-space:nowrap!important}
+.strategy-match-table thead th:first-child,.strategy-match-table tbody td:first-child{padding-left:12px!important}
+.strategy-match-table tbody td{height:58px!important;padding:8px 9px!important;border-top:1px solid #edf1f6!important;color:#263c59!important;font-size:9px!important;vertical-align:middle!important;white-space:nowrap!important}
+.strategy-match-table tbody td:nth-child(1),.strategy-match-table tbody td:nth-child(2){white-space:normal!important}
+.match-date-cell strong,.match-date-cell span,.match-fixture-cell strong,.match-fixture-cell small{display:block!important}
+.match-date-cell strong,.match-fixture-cell strong{color:#17304f!important;font-size:9px!important;font-weight:750!important}
+.match-date-cell span{margin-top:4px!important;color:#71839a!important;font-size:8px!important}
+.match-fixture-cell small{margin-top:4px!important;color:#8293a8!important;font-size:7px!important}
+.score-pill{display:inline-flex!important;align-items:center!important;justify-content:center!important;margin-top:4px!important;padding:3px 7px!important;border-radius:6px!important;background:#edf4ff!important;color:#1b5ea4!important;font-size:8px!important;font-weight:750!important;white-space:nowrap!important}
+.strategy-match-table .result-label,.prediction-pill{display:inline-flex!important;align-items:center!important;justify-content:center!important;padding:4px 8px!important;border-radius:12px!important;font-size:8px!important;font-weight:750!important}
+.strategy-match-table .tag{display:inline-flex!important;align-items:center!important;justify-content:center!important;min-width:42px!important;padding:5px 7px!important;border-radius:7px!important;font-size:8px!important;font-weight:800!important}
+.strategy-match-table .tag.win{background:var(--fa-win-bg)!important;color:var(--fa-win)!important}
+.strategy-match-table .tag.loss{background:var(--fa-loss-bg)!important;color:var(--fa-loss)!important}
+.strategy-match-table .tag.upcoming{background:var(--fa-result-upcoming-bg)!important;color:var(--fa-result-upcoming-text)!important}
+.strategy-match-table .balance{color:#078653!important;font-size:9px!important;font-weight:800!important;font-variant-numeric:tabular-nums!important}
+.strategy-match-table .balance.negative{color:#d92d4a!important}
+.strategy-match-footer{margin:0!important;padding:11px 18px!important;border-top:1px solid #edf1f6!important;color:#7a8da4!important;font-size:8px!important;line-height:1.45!important}
+@media(max-width:1100px){.strategy-detail-overview{grid-template-columns:minmax(280px,.9fr) minmax(0,1.2fr)}}
+@media(max-width:820px){.strategy-detail-overview{grid-template-columns:1fr}.strategy-detail-hero{min-height:unset;align-content:start}}
+@media(max-width:700px){.strategy-detail-topline{align-items:flex-start;flex-direction:column}.strategy-detail-hero{grid-template-columns:1fr}.strategy-lifecycle-badge{grid-row:2;justify-self:start}.strategy-rule-meta{grid-row:3;flex-wrap:wrap;gap:10px 18px}.strategy-rule-meta .strategy-stake-meta{margin-left:0}.strategy-match-heading{align-items:flex-start;flex-direction:column}.strategy-match-filters{grid-template-columns:1fr 1fr!important}.strategy-match-filters .search{grid-column:1/-1}}
+@media(max-width:420px){.strategy-match-filters{grid-template-columns:1fr!important}.strategy-match-filters .search{grid-column:auto}.strategy-detail-hero h1{font-size:20px}}</style>
+<style id="approved-strategy-match-odds-columns">
+/* Presentation only — intentionally scoped to the individual strategy match registry. */
+.strategy-match-table thead th:nth-child(4){background:var(--fa9-surface,#fff)0d5!important;color:#9a5300!important;border-bottom:1px solid #efc77e!important}
+.strategy-match-table tbody td:nth-child(4){background:var(--fa9-surface,#fff)8e9!important;color:#9a5300!important;font-weight:850!important;border-left:1px solid #f8dfb5!important;border-right:1px solid #f8dfb5!important;font-variant-numeric:tabular-nums!important}
+.strategy-match-table thead th:nth-child(5){background:#e5efff!important;color:#1557b7!important;border-bottom:1px solid #b4d0fb!important}
+.strategy-match-table tbody td:nth-child(5){background:#eef5ff!important;color:#1557b7!important;font-weight:850!important;border-left:1px solid #d4e4ff!important;border-right:1px solid #d4e4ff!important;font-variant-numeric:tabular-nums!important}
+</style>
+<style id="strategy-graph-pagination-approved">
+/* Strategy-wide chart and pagination: respects existing match settlement and filtering logic. */
+.strategy-graph-panel{padding:0!important;margin-bottom:15px!important;border:1px solid #dfe8f2!important;border-radius:16px!important;background:var(--fa9-surface,#fff)!important;overflow:hidden}
+.strategy-graph-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 18px 10px}
+.strategy-graph-title{display:flex;align-items:center;gap:12px;min-width:0}
+.strategy-graph-icon{display:grid;place-items:center;width:36px;height:36px;flex:0 0 36px;border-radius:10px;background:var(--fa9-soft);color:var(--fa9-accent);font-size:25px;font-weight:900}
+.strategy-graph-title h2{margin:0 0 4px;color:#102b52;font-size:15px;letter-spacing:-.2px}
+.strategy-graph-title p{margin:0;color:#60799c;font-size:10px;line-height:1.45}
+.strategy-graph-periods{display:flex;gap:2px;align-items:center;flex-shrink:0;padding:3px;border:1px solid #d5e3f4;border-radius:12px;background:#f6faff}
+.strategy-period-btn{min-width:57px;padding:7px 12px;border:0;border-radius:9px;background:transparent;color:#24456e;font:750 10px Inter,Segoe UI,Arial,sans-serif;cursor:pointer}
+.strategy-period-btn.active{background:var(--fa9-button);color:var(--fa9-buttonText);box-shadow:0 2px 6px color-mix(in srgb,var(--fa9-accent) 25%,transparent)}
+.strategy-period-btn:focus-visible,.strategy-page-btn:focus-visible,.strategy-page-size:focus-visible{outline:2px solid var(--fa9-accent);outline-offset:2px}
+.strategy-graph-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(225px,250px);gap:14px;align-items:stretch;padding:0 17px 14px}
+.strategy-chart-column{min-width:0}
+.strategy-chart-plot{width:100%;height:253px;display:grid;place-items:center;min-width:0;overflow:hidden}
+.strategy-chart-plot svg{width:100%;height:100%;display:block;overflow:visible}
+.strategy-chart-empty{width:100%;padding:45px 10px;text-align:center;color:#667d9d;font-size:11px}
+.strategy-graph-note{margin:0 4px;color:#7a8ca6;font-size:9px;line-height:1.4}
+.strategy-graph-summary{min-width:0;border:1px solid #dce8f7;border-radius:12px;background:linear-gradient(180deg,#f1f7ff,#fff);overflow:hidden}
+.strategy-graph-summary h3{margin:0;padding:12px 14px;background:#e6f0ff;color:#163b69;font-size:12px}
+.strategy-graph-summary dl{margin:0;padding:1px 11px}
+.strategy-graph-summary dl>div{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:33px;padding:7px 3px;border-bottom:1px solid #e3eaf5}
+.strategy-graph-summary dl>div:last-child{border:0}
+.strategy-graph-summary dt{color:#4c627f;font-size:10px;font-weight:650}
+.strategy-graph-summary dd{margin:0;color:#112c50;font-size:11px;font-weight:850;white-space:nowrap;font-variant-numeric:tabular-nums}
+.strategy-graph-summary dd.positive{color:#078653}.strategy-graph-summary dd.negative{color:#d92d4a}
+.strategy-match-footer{display:flex!important;justify-content:space-between!important;align-items:center!important;flex-wrap:wrap!important;gap:12px!important;padding:12px 16px!important;border-top:1px solid #e9eef5!important;background:var(--fa9-surface,#fff)!important;color:#4b668b!important;font-size:10px!important}
+.strategy-page-count{font-size:11px;font-weight:700;color:#284c79}
+.strategy-pagination-controls{display:flex;align-items:center;justify-content:flex-end;gap:9px;flex-wrap:wrap}
+.strategy-pagination-controls label{white-space:nowrap;font-size:10px;color:#536c8f;font-weight:700}
+.strategy-page-size{min-width:58px;height:34px;padding:0 7px;border:1px solid #d4e2f3;border-radius:7px;background:var(--fa9-surface,#fff);color:#173e70;font-size:11px;cursor:pointer}
+.strategy-page-buttons{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.strategy-page-btn{display:grid;place-items:center;min-width:31px;height:33px;padding:0 6px;border:1px solid #d7e4f5;border-radius:6px;background:var(--fa9-surface,#fff);color:#24528c;font-size:11px;font-weight:800;cursor:pointer}
+.strategy-page-btn:hover:not(:disabled){background:#e8f1ff;border-color:#84b5f5}
+.strategy-page-btn.current{background:var(--fa9-button);border-color:var(--fa9-button);color:var(--fa9-buttonText);box-shadow:0 2px 5px color-mix(in srgb,var(--fa9-accent) 20%,transparent)}
+.strategy-page-btn:disabled{opacity:.38;cursor:default}
+.strategy-page-note{flex-basis:100%;margin:-2px 0 0;color:#7890ac;font-size:9px}
+@media(max-width:980px){.strategy-graph-layout{grid-template-columns:1fr}.strategy-graph-summary dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 14px}.strategy-graph-summary dl>div{min-height:31px}}
+@media(max-width:700px){.strategy-graph-heading{align-items:flex-start;flex-direction:column;padding:14px 13px 10px}.strategy-graph-periods{align-self:flex-start}.strategy-graph-layout{padding:0 8px 12px;gap:8px}.strategy-chart-plot{height:230px}.strategy-graph-summary dl{grid-template-columns:repeat(2,minmax(0,1fr))}.strategy-match-footer{align-items:flex-start!important;padding:12px!important}.strategy-pagination-controls{width:100%;justify-content:flex-start}.strategy-page-buttons{flex:1;justify-content:flex-start}.strategy-page-btn{min-width:29px}}
+</style>
+<style id="candidate-strategy-detail-badge">
+/* Candidate context only — existing Manager and returned-strategy badges are unchanged. */
+.strategy-lifecycle-badge.candidate{background:#173e76;border-color:#8eb9ff;color:#eaf3ff}
+</style>
+<style id="strategy-individual-analysis-styles">
+/* Scoped to the individual strategy registry; no qualification or lifecycle selectors are modified. */
+.strategy-analysis-bar{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin:0 0 14px;padding:11px 16px;border:1px solid #d9e7f8;border-radius:12px;background:#f9fcff}
+.strategy-analysis-bar-copy{display:flex;flex-direction:column;gap:4px;min-width:180px}
+.strategy-analysis-bar-copy strong{font-size:11px;color:#19416f}
+.strategy-analysis-bar-copy span{font-size:10px;color:#6a83a2;line-height:1.4}
+.strategy-analysis-scope-label{display:grid;gap:5px;color:#50698b;font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.35px}
+.strategy-analysis-scope{height:34px;padding:0 9px;border:1px solid #d6e4f6;border-radius:8px;background:var(--fa9-surface,#fff);color:#1b426f;font:750 10px Inter,Segoe UI,Arial,sans-serif;cursor:pointer;text-transform:none;letter-spacing:0;max-width:100%}
+.strategy-insight-panel{border:1px solid #dfe8f2!important;border-radius:16px!important;background:var(--fa9-surface,#fff)!important;overflow:hidden!important;margin-bottom:15px!important;box-shadow:0 6px 18px #1b41700a!important}
+.strategy-insight-header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 18px;border-bottom:1px solid #e4ecf6;background:linear-gradient(90deg,#f9fcff,#fff)}
+.strategy-insight-heading{display:flex;align-items:center;gap:12px;min-width:0}
+.strategy-insight-icon{display:grid;place-items:center;flex:0 0 36px;width:36px;height:36px;border-radius:10px;font-size:23px;font-weight:900}
+.strategy-insight-icon.drawdown-icon{background:var(--fa9-surface,#fff)0f2;color:#df4764}
+.strategy-insight-icon.forward-icon{background:#eaf3ff;color:#1768d1}
+.strategy-insight-heading h2{margin:0;color:#102b52;font-size:15px;line-height:1.3}
+.strategy-insight-heading p{margin:4px 0 0;color:#6d83a1;font-size:10px;line-height:1.5}
+.strategy-insight-pill{flex:none;border:1px solid #d6e5f7;border-radius:20px;background:#edf5ff;color:#366ba5;padding:7px 10px;font-size:8px;font-weight:850;letter-spacing:.35px;white-space:nowrap}
+.strategy-insight-body{padding:15px 17px 17px}
+.strategy-analysis-sample{margin:0 0 11px;color:#4b6b93;font-size:10px;font-weight:700;line-height:1.5}
+.strategy-insight-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:17px}
+.strategy-insight-metric{display:flex;flex-direction:column;justify-content:center;gap:5px;min-width:0;min-height:105px;padding:13px 14px;border:1px solid #dee9f7;border-radius:12px;background:linear-gradient(135deg,#fbfdff,#f4f8ff)}
+.strategy-insight-metric>span{color:#6b83a3;font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.25px}
+.strategy-insight-metric strong{color:#163657;font-size:19px;font-weight:850;line-height:1.3;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.strategy-insight-metric strong.insight-range{font-size:12px}
+.strategy-insight-metric small{color:#7790af;font-size:9px;line-height:1.4}
+.strategy-insight-metric strong.insight-negative,.strategy-wfe-table .insight-negative,.strategy-wfe-compare .insight-negative,.strategy-fold-bar strong.insight-negative{color:#dc3652}
+.strategy-insight-metric strong.insight-positive,.strategy-wfe-table .insight-positive,.strategy-wfe-compare .insight-positive,.strategy-fold-bar strong.insight-positive{color:var(--fa9-positive,#078b59)}
+.strategy-insight-chart-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:9px;margin:5px 0 7px}
+.strategy-insight-chart-heading strong{color:#15375f;font-size:11px}
+.strategy-insight-chart-heading span{color:#8395ad;font-size:9px}
+.strategy-drawdown-chart{min-width:0;min-height:190px;border:1px solid #e2ebf6;border-radius:10px;background:var(--fa9-surface,#fff);overflow:hidden}
+.strategy-drawdown-chart svg{width:100%;height:190px;display:block}
+.strategy-insight-empty{display:grid;place-items:center;min-height:180px;padding:20px;color:#7386a1;font-size:11px;text-align:center}
+.strategy-insight-footnote{margin:12px 0 0;font-size:10px;line-height:1.65;color:#7285a0}
+.strategy-insight-footnote strong{color:#526f92}
+.strategy-analysis-caution{margin:10px 0 0;padding:9px 11px;border:1px solid #f4d9ac;border-radius:8px;background:var(--fa9-surface,#fff)aec;color:#925d19;font-size:10px;line-height:1.5}
+.strategy-analysis-caution[hidden],#walkInsufficient[hidden],#walkResults[hidden]{display:none!important}
+.strategy-wfe-topline{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:11px}
+.strategy-wfe-topline .strategy-analysis-sample{margin:0}
+.strategy-wfe-status{padding:5px 9px;border-radius:20px;background:#e8f1ff;color:#245caa;font-size:8px;font-weight:850;letter-spacing:.3px}
+.strategy-wfe-status.pending{background:var(--fa9-surface,#fff)2db;color:#996400}
+.strategy-wfe-insufficient{padding:22px;border:1px dashed #e9d2a0;border-radius:12px;background:var(--fa9-surface,#fff)cf5}
+.strategy-wfe-insufficient strong{color:#956019;font-size:14px}
+.strategy-wfe-insufficient p{margin:7px 0 14px;color:#846c4b;font-size:11px;line-height:1.6}
+.strategy-wfe-progress-track{height:8px;background:#f2e5c6;border-radius:99px;overflow:hidden}
+.strategy-wfe-progress{height:100%;width:0;background:linear-gradient(90deg,#ffb75b,#e89627);border-radius:99px;transition:width .2s ease}
+.strategy-wfe-fold-chart{display:grid;gap:9px;padding:12px 14px;margin-bottom:15px;border:1px solid #dfe8f5;border-radius:11px;background:#fafcff}
+.strategy-fold-bar{display:grid;grid-template-columns:70px minmax(0,1fr) 76px;gap:10px;align-items:center}
+.strategy-fold-bar>span{color:#607b9d;font-size:10px;font-weight:800}
+.strategy-fold-bar>strong{font-size:10px;font-weight:850;text-align:right;font-variant-numeric:tabular-nums}
+.strategy-fold-track{position:relative;height:17px;border-radius:5px;background:#edf3fb}
+.strategy-fold-center{position:absolute;z-index:1;left:50%;top:-2px;bottom:-2px;width:1px;background:#a7bad2}
+.strategy-fold-fill{position:absolute;top:2px;bottom:2px;border-radius:4px}
+.strategy-fold-fill.gain{background:#14a877}
+.strategy-fold-fill.decline{background:#ec5672}
+.strategy-wfe-table-wrap{overflow-x:auto;border:1px solid #dfe8f5;border-radius:10px}
+.strategy-wfe-table{min-width:700px;width:100%;border-collapse:collapse}
+.strategy-wfe-table thead th{padding:11px;background:#f2f7fd;color:#5e7899;font-size:9px;font-weight:800;text-transform:uppercase;white-space:nowrap}
+.strategy-wfe-table tbody td{padding:11px;border-top:1px solid #edf1f7;color:#263e5e;font-size:10px;font-weight:700;white-space:nowrap}
+.strategy-fold-chip{display:grid;place-items:center;width:23px;height:23px;border-radius:7px;background:#e9f1ff;color:#2465b6;font-weight:850}
+.strategy-wfe-compare{margin:12px 0 0;padding:12px;border:1px solid #dce9f8;border-radius:10px;background:#f4f9ff;color:#47678c;font-size:10px;line-height:1.8}
+@media(max-width:1150px){.strategy-insight-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.strategy-insight-header{align-items:flex-start;flex-direction:column;padding:14px}.strategy-insight-pill{align-self:flex-start}.strategy-insight-body{padding:12px}.strategy-analysis-bar{align-items:stretch;flex-direction:column}.strategy-analysis-scope{width:100%}.strategy-insight-metric{min-height:94px;padding:11px}.strategy-insight-metric strong{font-size:16px}.strategy-insight-metric strong.insight-range{font-size:11px}.strategy-drawdown-chart svg{height:170px}.strategy-fold-bar{grid-template-columns:61px minmax(0,1fr) 67px;gap:6px}}
+@media(max-width:370px){.strategy-insight-grid{grid-template-columns:1fr 1fr;gap:6px}.strategy-insight-metric{padding:9px}.strategy-insight-metric strong{font-size:14px}}
+</style>
+<style id="fa41-PREVIEW-ONLY-premium-strategy">
+/* PHASE 41 DESIGN PREVIEW ONLY. Lives outside project, never deployed. */
+html[data-fa-theme] body .strategy-match-main{
+  --fa41-outline:var(--smd-border,var(--fa9v5-line,#e3e8ed));
+  --fa41-panel:var(--smd-surface,var(--fa9v5-surface,#fff));
+  --fa41-soft:var(--smd-soft,var(--fa9v5-soft,#f8fafc));
+  --fa41-ink:var(--smd-ink,var(--fa9v5-ink,#152b48));
+  --fa41-muted:var(--smd-muted,var(--fa9v5-muted,#667b92));
+  --fa41-accent:var(--fa9v5-accent,#876938);
+}
+html[data-fa-theme] body .strategy-match-main .strategy-detail-topline{
+  display:flex!important;flex-wrap:wrap!important;gap:10px 16px!important;
+  align-items:center!important;justify-content:space-between!important;
+  padding:3px 0 6px!important;margin-bottom:10px!important;
+  min-height:36px;
+}
+html[data-fa-theme] body .strategy-match-main .strategy-detail-topline>span{
+  font-size:10px!important;line-height:1.6!important;letter-spacing:.65px!important;
+}
+html[data-fa-theme] body .strategy-match-main .strategy-back{
+  font-size:11px!important;min-height:35px!important;
+  display:inline-flex!important;align-items:center!important;
+}
+html[data-fa-theme] body .strategy-match-main .fa41-section-nav{
+  position:relative;z-index:1;
+  display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+  padding:9px!important;margin:0 0 13px!important;border:1px solid var(--fa41-outline)!important;
+  border-radius:13px;background:var(--fa41-panel);
+  box-shadow:0 4px 14px rgb(18 35 60 / 4%);
+}
+html[data-fa-theme] body .strategy-match-main .fa41-section-nav a{
+  display:inline-flex;gap:7px;align-items:center;justify-content:center;
+  padding:9px 13px;border-radius:9px;color:var(--fa41-muted);background:transparent;
+  text-decoration:none;font-size:11px!important;font-weight:780;line-height:1.1;
+  transition:background-color .17s ease,color .17s ease,transform .17s ease;
+}
+html[data-fa-theme] body .strategy-match-main .fa41-section-nav a:first-child{
+  background:var(--fa41-soft);color:var(--fa41-ink);
+}
+html[data-fa-theme] body .strategy-match-main .fa41-section-nav a:hover{
+  background:var(--fa41-soft);color:var(--fa41-ink);transform:translateY(-1px);
+}
+html[data-fa-theme] body .strategy-match-main .fa41-section-nav a:focus-visible{
+  outline:2px solid var(--fa41-accent);outline-offset:2px;
+}
+html[data-fa-theme] body .strategy-match-main .fa41-section-nav svg{width:15px;height:15px;stroke:currentColor;flex:none}
+html[data-fa-theme] body .strategy-match-main .strategy-detail-overview{
+  display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:13px!important;
+  align-items:stretch!important;margin-bottom:14px!important;
+}
+html[data-fa-theme] body .strategy-match-main .strategy-detail-hero{
+  display:grid!important;min-height:198px!important;max-height:none!important;gap:8px!important;
+  padding:22px 26px!important;border-radius:17px!important;
+  overflow:hidden!important;
+}
+html[data-fa-theme] body .strategy-match-main .strategy-detail-hero h1{
+  font-size:clamp(22px,2vw,30px)!important;line-height:1.2!important;
+  letter-spacing:-.6px!important;overflow-wrap:anywhere;
+}
+html[data-fa-theme] body .strategy-match-main .strategy-detail-hero #subtitle{
+  font-size:12px!important;line-height:1.6!important;
+}
+html[data-fa-theme] body .strategy-match-main .strategy-rule-meta{
+  gap:14px 25px!important;padding-top:12px!important;
+}
+html[data-fa-theme] body .strategy-match-main .strategy-rule-meta small{
+  font-size:9px!important;letter-spacing:.6px!important;
+}
+html[data-fa-theme] body .strategy-match-main .strategy-rule-meta b{
+  font-size:12px!important;line-height:1.45!important;
+}
+html[data-fa-theme] body .strategy-match-main .strategy-lifecycle-badge{
+  max-width:max-content;min-height:33px;padding:8px 12px!important;
+}
+html[data-fa-theme] body .strategy-match-main .strategy-performance-summary{
+  padding:0!important;border:0!important;border-radius:16px!important;
+  background:transparent!important;box-shadow:none!important;overflow:visible!important;
+}
+html[data-fa-theme] body .strategy-match-main .strategy-performance-heading{
+  display:flex!important;justify-content:space-between!important;align-items:center!important;
+  padding:4px 2px 11px!important;min-height:52px!important;
+  border-bottom:0!important;background:transparent!important;
+}
+html[data-fa-theme] body .strategy-match-main .strategy-performance-heading h2{
+  font-size:16px!important;font-weight:850!important;letter-spacing:-.2px;
+}
+html[data-fa-theme] body .strategy-match-main .strategy-performance-heading p{
+  font-size:11px!important;line-height:1.5!important;
+}
+html[data-fa-theme] body .strategy-match-main .strategy-performance-heading>span{
+  font-size:9px!important;letter-spacing:.3px!important;
+}
+html[data-fa-theme] body .strategy-match-main .strategy-performance-rows{
+  display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;
+  gap:11px!important;padding:0!important;
+}
+html[data-fa-theme] body .strategy-match-main .strategy-performance-row{
+  display:flex!important;flex-direction:column!important;align-items:flex-start!important;
+  justify-content:space-between!important;gap:9px!important;
+  min-width:0;min-height:97px!important;padding:15px 17px!important;
+  border:1px solid var(--fa41-outline)!important;border-radius:13px!important;
+  background:linear-gradient(155deg,var(--fa41-panel),var(--fa41-soft))!important;
+  box-shadow:0 4px 15px rgb(29 48 69 / 4%)!important;
+}
+html[data-fa-theme] body .strategy-match-main .strategy-performance-row dt{
+  font-size:11px!important;letter-spacing:0!important;font-weight:720!important;
+  line-height:1.3;color:var(--fa41-muted)!important;
+}
+html[data-fa-theme] body .strategy-match-main .strategy-performance-row dd{
+  font-size:clamp(17px,1.6vw,23px)!important;font-weight:900!important;
+  line-height:1.2!important;letter-spacing:-.4px!important;
+  text-align:left!important;white-space:normal!important;overflow-wrap:anywhere!important;
+  font-variant-numeric:tabular-nums!important;
+}
+html[data-fa-theme] body .strategy-match-main .strategy-performance-row dd.positive{color:var(--smd-positive,#068552)!important}
+html[data-fa-theme] body .strategy-match-main .strategy-performance-row dd.negative{color:var(--smd-negative,#d0314d)!important}
+html[data-fa-theme] body .strategy-match-main .strategy-performance-note{
+  margin-top:8px!important;padding:2px 2px 5px!important;border:0!important;
+  background:transparent!important;color:var(--fa41-muted)!important;
+  font-size:11px!important;line-height:1.5!important;
+}
+html[data-fa-theme] body .strategy-match-main .strategy-graph-panel,
+html[data-fa-theme] body .strategy-match-main .strategy-insight-panel,
+html[data-fa-theme] body .strategy-match-main .strategy-match-panel{
+  border-radius:16px!important;border-color:var(--fa41-outline)!important;
+  box-shadow:0 7px 22px rgb(20 35 60 / 5%)!important;
+}
+html[data-fa-theme] body .strategy-match-main .strategy-graph-heading,
+html[data-fa-theme] body .strategy-match-main .strategy-insight-header{
+  padding:18px 19px 13px!important;gap:12px!important;
+}
+html[data-fa-theme] body .strategy-match-main :is(.strategy-graph-title h2,.strategy-insight-heading h2,.strategy-match-heading h2){
+  font-size:16px!important;line-height:1.3!important;font-weight:850!important;
+}
+html[data-fa-theme] body .strategy-match-main :is(.strategy-graph-title p,.strategy-insight-heading p,.strategy-match-heading p){
+  font-size:11px!important;line-height:1.55!important;
+}
+html[data-fa-theme] body .strategy-match-main :is(.strategy-graph-note,.strategy-analysis-sample,.strategy-insight-footnote,.strategy-wfe-compare,.strategy-page-note){
+  font-size:11px!important;line-height:1.65!important;
+}
+html[data-fa-theme] body .strategy-match-main .strategy-graph-layout{
+  padding:0 18px 18px!important;gap:17px!important;
+  grid-template-columns:minmax(0,1fr) minmax(220px,250px)!important;
+}
+html[data-fa-theme] body .strategy-match-main .strategy-chart-plot{height:265px!important}
+html[data-fa-theme] body .strategy-match-main .strategy-graph-summary h3{font-size:12px!important;padding:13px!important}
+html[data-fa-theme] body .strategy-match-main .strategy-graph-summary dt{font-size:11px!important}
+html[data-fa-theme] body .strategy-match-main .strategy-graph-summary dd{font-size:12px!important}
+html[data-fa-theme] body .strategy-match-main .strategy-period-btn{
+  font-size:11px!important;padding:8px 13px!important;min-height:34px!important;
+}
+html[data-fa-theme] body .strategy-match-main .strategy-analysis-bar{
+  margin-bottom:14px!important;padding:14px 17px!important;
+  border-radius:13px!important;
+}
+html[data-fa-theme] body .strategy-match-main .strategy-analysis-bar-copy strong{font-size:12px!important}
+html[data-fa-theme] body .strategy-match-main .strategy-analysis-bar-copy span{font-size:11px!important}
+html[data-fa-theme] body .strategy-match-main .strategy-insight-icon{
+  width:40px!important;height:40px!important;flex-basis:40px!important;border-radius:12px!important;
+}
+html[data-fa-theme] body .strategy-match-main .strategy-insight-body{
+  padding:16px 19px 20px!important;
+}
+html[data-fa-theme] body .strategy-match-main .strategy-insight-metric{
+  min-height:112px!important;padding:16px!important;border-radius:13px!important;
+}
+html[data-fa-theme] body .strategy-match-main .strategy-insight-metric>span{font-size:10px!important;line-height:1.4!important}
+html[data-fa-theme] body .strategy-match-main .strategy-insight-metric strong{font-size:21px!important}
+html[data-fa-theme] body .strategy-match-main .strategy-insight-metric small{font-size:10px!important;line-height:1.5!important}
+html[data-fa-theme] body .strategy-match-main .strategy-insight-pill{
+  font-size:9px!important;line-height:1.4!important;white-space:normal!important;text-align:center;
+}
+html[data-fa-theme] body .strategy-match-main .strategy-wfe-table thead th{
+  font-size:10px!important;padding:12px!important;
+}
+html[data-fa-theme] body .strategy-match-main .strategy-wfe-table tbody td{
+  font-size:11px!important;padding:12px!important;
+}
+html[data-fa-theme] body .strategy-match-main .strategy-match-heading{
+  padding:18px 19px!important;
+}
+html[data-fa-theme] body .strategy-match-main .strategy-match-count{font-size:11px!important}
+html[data-fa-theme] body .strategy-match-main :is(.strategy-match-filters input,.strategy-match-filters select,.strategy-pagination-controls select){
+  font-size:12px!important;min-height:38px!important;
+}
+html[data-fa-theme] body .strategy-match-main .strategy-match-table th{font-size:10px!important}
+html[data-fa-theme] body .strategy-match-main .strategy-match-table td{font-size:11px!important}
+html[data-fa-theme] body .strategy-match-main .strategy-match-footer{font-size:11px!important;line-height:1.6!important}
+html[data-fa-theme] body .strategy-match-main :is(#strategyPerformanceGraph,#strategyDrawdownSection,#strategyWalkForwardSection,#strategyMatchRegistry){
+ scroll-margin-top:80px;
+}
+@media(max-width:980px){
+ html[data-fa-theme] body .strategy-match-main .strategy-performance-rows{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+ html[data-fa-theme] body .strategy-match-main .strategy-graph-layout{grid-template-columns:1fr!important}
+}
+@media(max-width:700px){
+ html[data-fa-theme] body .strategy-match-main .strategy-detail-topline{flex-direction:column!important;align-items:flex-start!important;}
+ html[data-fa-theme] body .strategy-match-main .fa41-section-nav{gap:5px;padding:6px!important}
+ html[data-fa-theme] body .strategy-match-main .fa41-section-nav a{padding:9px 10px;font-size:10px!important;flex:1 1 auto}
+ html[data-fa-theme] body .strategy-match-main .strategy-detail-hero{min-height:195px!important;padding:19px 20px!important}
+ html[data-fa-theme] body .strategy-match-main .strategy-detail-hero h1{font-size:22px!important}
+ html[data-fa-theme] body .strategy-match-main .strategy-detail-hero #subtitle{font-size:11px!important}
+ html[data-fa-theme] body .strategy-match-main .strategy-rule-meta{gap:9px 16px!important}
+ html[data-fa-theme] body .strategy-match-main .strategy-performance-rows{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+ html[data-fa-theme] body .strategy-match-main .strategy-performance-row{padding:12px!important;min-height:86px!important}
+ html[data-fa-theme] body .strategy-match-main .strategy-performance-row dd{font-size:19px!important}
+ html[data-fa-theme] body .strategy-match-main .strategy-performance-row dt{font-size:10px!important}
+ html[data-fa-theme] body .strategy-match-main .strategy-performance-heading{align-items:flex-start!important}
+ html[data-fa-theme] body .strategy-match-main .strategy-performance-heading h2{font-size:15px!important}
+ html[data-fa-theme] body .strategy-match-main .strategy-performance-heading>span{max-width:128px;text-align:right!important}
+ html[data-fa-theme] body .strategy-match-main .strategy-graph-heading,
+ html[data-fa-theme] body .strategy-match-main .strategy-insight-header{padding:16px!important}
+ html[data-fa-theme] body .strategy-match-main .strategy-graph-layout{padding:0 11px 13px!important}
+ html[data-fa-theme] body .strategy-match-main .strategy-chart-plot{height:220px!important}
+ html[data-fa-theme] body .strategy-match-main .strategy-insight-body{padding:12px!important}
+ html[data-fa-theme] body .strategy-match-main .strategy-insight-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+ html[data-fa-theme] body .strategy-match-main .strategy-insight-metric{min-height:95px!important;padding:12px!important}
+ html[data-fa-theme] body .strategy-match-main .strategy-insight-metric strong{font-size:17px!important}
+ html[data-fa-theme] body .strategy-match-main .strategy-insight-metric small{font-size:10px!important}
+ html[data-fa-theme] body .strategy-match-main .strategy-insight-pill{font-size:9px!important}
+}
+@media(max-width:360px){
+ html[data-fa-theme] body .strategy-match-main .fa41-section-nav a{padding:8px 9px!important}
+ html[data-fa-theme] body .strategy-match-main .strategy-performance-row{padding:10px!important}
+ html[data-fa-theme] body .strategy-match-main .strategy-performance-row dd{font-size:17px!important}
+ html[data-fa-theme] body .strategy-match-main .strategy-performance-heading>span{max-width:100px}
+}
+@media(prefers-reduced-motion:reduce){
+ html[data-fa-theme] body .strategy-match-main .fa41-section-nav a{transition:none!important;transform:none!important}
+}
+</style>
+<style id="fa41-mobile-walkforward-period-cards">
+/* Mobile presentation only: original 7-column data and semantic table are retained. */
+@media(max-width:700px){
+html[data-fa-theme] body .strategy-match-main .strategy-wfe-table-wrap{overflow-x:visible!important;border:0!important;border-radius:0!important;background:transparent!important}
+html[data-fa-theme] body .strategy-match-main .strategy-wfe-table{display:block!important;min-width:0!important;width:100%!important;border-collapse:separate!important}
+html[data-fa-theme] body .strategy-match-main .strategy-wfe-table thead{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important}
+html[data-fa-theme] body .strategy-match-main .strategy-wfe-table tbody{display:grid!important;gap:10px!important}
+html[data-fa-theme] body .strategy-match-main .strategy-wfe-table tbody tr{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;min-width:0!important;border:1px solid var(--fa41-outline)!important;border-radius:12px!important;overflow:hidden!important;background:var(--fa41-panel)!important}
+html[data-fa-theme] body .strategy-match-main .strategy-wfe-table tbody td{display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;gap:6px!important;min-width:0!important;padding:12px!important;white-space:normal!important;overflow-wrap:anywhere!important;border-top:1px solid var(--fa41-outline)!important;font-size:12px!important;line-height:1.5!important}
+html[data-fa-theme] body .strategy-match-main .strategy-wfe-table tbody td:first-child{grid-column:1/-1!important;background:var(--fa41-soft)!important;border-top:0!important}
+html[data-fa-theme] body .strategy-match-main .strategy-wfe-table tbody td::before{display:block!important;color:var(--fa41-muted)!important;font-size:9px!important;font-weight:800!important;letter-spacing:.35px!important;text-transform:uppercase!important;line-height:1.35!important}
+html[data-fa-theme] body .strategy-match-main .strategy-wfe-table tbody td:nth-child(1)::before{content:"Period"}
+html[data-fa-theme] body .strategy-match-main .strategy-wfe-table tbody td:nth-child(2)::before{content:"Historical baseline"}
+html[data-fa-theme] body .strategy-match-main .strategy-wfe-table tbody td:nth-child(3)::before{content:"Test matches"}
+html[data-fa-theme] body .strategy-match-main .strategy-wfe-table tbody td:nth-child(4)::before{content:"Date range"}
+html[data-fa-theme] body .strategy-match-main .strategy-wfe-table tbody td:nth-child(5)::before{content:"Wins / losses"}
+html[data-fa-theme] body .strategy-match-main .strategy-wfe-table tbody td:nth-child(6)::before{content:"Net"}
+html[data-fa-theme] body .strategy-match-main .strategy-wfe-table tbody td:nth-child(7)::before{content:"ROI"}
+}
+</style>
+<style id="fa-batch-20261122-strategy-detail-refinement">
+/* MOD 5: replicate actual Overview KPI composition with existing live DD IDs. */
+html[data-fa-theme] body .strategy-match-main .strategy-performance-rows{
+ display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;
+ gap:12px!important;padding:0!important;align-items:stretch!important;
+}
+html[data-fa-theme] body .strategy-match-main .strategy-performance-rows>.fa-batch-kpi-card{
+ --fa-batch-color:var(--smd-accent,#795c2f);
+ display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;
+ position:relative!important;isolation:isolate!important;overflow:hidden!important;
+ min-width:0!important;min-height:184px!important;
+ padding:17px 16px 14px!important;gap:8px!important;
+ border:1px solid var(--smd-border,#e3dacd)!important;
+ border-radius:17px!important;background:var(--smd-panel,#fff)!important;
+ box-shadow:0 5px 18px color-mix(in srgb,var(--smd-ink,#292c2c) 5%,transparent)!important;
+}
+html[data-fa-theme] body .strategy-match-main .strategy-performance-rows>.fa-batch-kpi-card:nth-child(1){--fa-batch-color:#3272db}
+html[data-fa-theme] body .strategy-match-main .strategy-performance-rows>.fa-batch-kpi-card:nth-child(2){--fa-batch-color:#13966d}
+html[data-fa-theme] body .strategy-match-main .strategy-performance-rows>.fa-batch-kpi-card:nth-child(3){--fa-batch-color:#d03857}
+html[data-fa-theme] body .strategy-match-main .strategy-performance-rows>.fa-batch-kpi-card:nth-child(4){--fa-batch-color:#8857ce}
+html[data-fa-theme] body .strategy-match-main .strategy-performance-rows>.fa-batch-kpi-card:nth-child(5){--fa-batch-color:#c88922}
+html[data-fa-theme] body .strategy-match-main .strategy-performance-rows>.fa-batch-kpi-card:after{
+ content:""!important;position:absolute!important;bottom:13px!important;left:16px!important;
+ width:100px!important;max-width:62%!important;height:4px!important;border-radius:99px!important;
+ background:linear-gradient(90deg,var(--fa-batch-color),transparent)!important;pointer-events:none!important;
+}
+html[data-fa-theme] body .strategy-match-main .fa-batch-kpi-card dt{
+ display:flex!important;align-items:center!important;gap:10px!important;
+ width:100%!important;margin:0!important;min-height:43px!important;
+ color:var(--fa-batch-color)!important;
+ font-size:11px!important;font-weight:800!important;line-height:1.35!important;
+ letter-spacing:0!important;
+}
+html[data-fa-theme] body .strategy-match-main .fa-batch-kpi-icon{
+ display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;border-radius:12px;
+ color:var(--fa-batch-color)!important;
+ background:linear-gradient(145deg,color-mix(in srgb,var(--fa-batch-color) 16%,var(--smd-panel,#fff)),
+  color-mix(in srgb,var(--fa-batch-color) 7%,var(--smd-panel,#fff)))!important;
+ border:1px solid color-mix(in srgb,var(--fa-batch-color) 25%,var(--smd-border,#e5e5e5))!important;
+ box-shadow:0 3px 9px color-mix(in srgb,var(--fa-batch-color) 8%,transparent);
+}
+html[data-fa-theme] body .strategy-match-main .fa-batch-kpi-icon svg{
+ display:block;width:24px;height:24px;stroke:currentColor;fill:none;
+}
+html[data-fa-theme] body .strategy-match-main .fa-batch-kpi-card .fa-batch-kpi-label{
+ display:block;min-width:0;overflow-wrap:anywhere;word-break:normal;
+}
+html[data-fa-theme] body .strategy-match-main .strategy-performance-rows>.fa-batch-kpi-card dd{
+ display:block!important;align-self:center!important;
+ margin:6px 0 0!important;width:100%!important;
+ min-width:0!important;color:var(--smd-ink,#292c2c)!important;
+ font-size:clamp(20px,2.2vw,32px)!important;
+ font-weight:900!important;line-height:1.15!important;letter-spacing:-.045em!important;
+ text-align:center!important;white-space:normal!important;overflow-wrap:anywhere!important;
+ font-variant-numeric:tabular-nums!important;
+}
+html[data-fa-theme] body .strategy-match-main .strategy-performance-rows>.fa-batch-kpi-card #kNet{
+ font-size:clamp(16px,1.85vw,25px)!important;letter-spacing:-.025em!important;
+}
+html[data-fa-theme] body .strategy-match-main .fa-batch-kpi-caption{
+ display:block!important;margin-top:auto!important;
+ min-height:34px!important;padding-bottom:11px!important;
+ color:var(--smd-muted,#5f769b)!important;
+ font-size:10px!important;line-height:1.45!important;
+}
+/* MOD 6: Analytics Workspaces-inspired five-card nav, same link destinations. */
+html[data-fa-theme] body .strategy-match-main nav.fa41-section-nav.fa-batch-workspaces{
+ display:block!important;padding:11px 12px 12px!important;margin:0 0 14px!important;
+ background:var(--smd-panel,#fff)!important;border:1px solid var(--smd-border,#e4d9c6)!important;
+ border-radius:17px!important;box-shadow:0 4px 18px color-mix(in srgb,var(--smd-ink,#242e34) 5%,transparent)!important;
+ max-width:100%!important;overflow:hidden!important;
+}
+html[data-fa-theme] body .strategy-match-main .fa-batch-workspace-head{
+ display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;
+ margin:0 0 10px!important;padding:0 3px!important;
+}
+html[data-fa-theme] body .strategy-match-main .fa-batch-workspace-head strong{
+ font-size:11px;font-weight:900;letter-spacing:.025em;color:var(--smd-ink,#222)!important;
+}
+html[data-fa-theme] body .strategy-match-main .fa-batch-workspace-head span{
+ font-size:10px;line-height:1.3;color:var(--smd-muted,#666)!important;text-align:right;
+}
+html[data-fa-theme] body .strategy-match-main .fa-batch-workspace-grid{
+ display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:8px!important;
+ min-width:0!important;
+}
+html[data-fa-theme] body .strategy-match-main nav.fa41-section-nav.fa-batch-workspaces .fa-batch-workspace-grid>a.fa-batch-tab{
+ display:flex!important;align-items:center!important;justify-content:flex-start!important;
+ gap:9px!important;width:100%!important;min-width:0!important;min-height:70px!important;
+ padding:11px 10px!important;margin:0!important;
+ border:1px solid var(--smd-border,#e3dacf)!important;border-radius:13px!important;
+ background:var(--smd-panel,#fff)!important;
+ color:var(--smd-ink,#232729)!important;
+ box-shadow:none!important;transform:none!important;text-decoration:none!important;
+}
+html[data-fa-theme] body .strategy-match-main nav.fa41-section-nav.fa-batch-workspaces .fa-batch-workspace-grid>a.fa-batch-tab:first-child,
+html[data-fa-theme] body .strategy-match-main nav.fa41-section-nav.fa-batch-workspaces .fa-batch-workspace-grid>a.fa-batch-tab.fa-batch-active{
+ background:linear-gradient(125deg,var(--smd-hero-start,#785b30),var(--smd-hero-end,#a17f49))!important;
+ color:#fff!important;border-color:color-mix(in srgb,var(--smd-hero-start,#785b30) 85%,white)!important;
+ box-shadow:0 4px 12px color-mix(in srgb,var(--smd-hero-start,#785b30) 13%,transparent)!important;
+}
+html[data-fa-theme] body .strategy-match-main nav.fa41-section-nav.fa-batch-workspaces .fa-batch-workspace-grid:has(.fa-batch-active)>a.fa-batch-tab:first-child:not(.fa-batch-active){
+ background:var(--smd-panel,#fff)!important;color:var(--smd-ink,#222)!important;
+ border-color:var(--smd-border,#ddd)!important;box-shadow:none!important;
+}
+html[data-fa-theme] body .strategy-match-main .fa-batch-tab-icon{
+ display:grid;place-items:center;flex:0 0 31px;width:31px;height:31px!important;
+ border-radius:9px;background:var(--smd-accent-soft,#efe7d9);
+ color:var(--smd-accent,#865f2e)!important;
+}
+html[data-fa-theme] body .strategy-match-main .fa-batch-tab-icon svg{
+ display:block;width:17px;height:17px;stroke:currentColor;fill:none;flex:none;
+}
+html[data-fa-theme] body .strategy-match-main .fa-batch-active .fa-batch-tab-icon,
+html[data-fa-theme] body .strategy-match-main .fa-batch-workspace-grid>a.fa-batch-tab:first-child .fa-batch-tab-icon{
+ background:color-mix(in srgb,white 25%,transparent)!important;color:#fff!important;
+}
+html[data-fa-theme] body .strategy-match-main .fa-batch-workspace-grid:has(.fa-batch-active)>a.fa-batch-tab:first-child:not(.fa-batch-active) .fa-batch-tab-icon{
+ background:var(--smd-accent-soft,#efe7d9)!important;color:var(--smd-accent,#865f2e)!important;
+}
+html[data-fa-theme] body .strategy-match-main .fa-batch-tab-copy{
+ display:flex!important;flex-direction:column;align-items:flex-start;gap:4px;
+ min-width:0;overflow-wrap:anywhere;text-align:left;
+}
+html[data-fa-theme] body .strategy-match-main .fa-batch-tab-copy strong{
+ color:inherit!important;white-space:normal!important;font-size:11px!important;line-height:1.2!important;font-weight:850!important;
+}
+html[data-fa-theme] body .strategy-match-main .fa-batch-tab-copy small{
+ color:inherit!important;opacity:.86;font-size:9px!important;line-height:1.3!important;
+ font-weight:550!important;white-space:normal!important;
+}
+html[data-fa-theme] body .strategy-match-main nav.fa41-section-nav.fa-batch-workspaces a.fa-batch-tab:focus-visible{
+ outline:2px solid var(--smd-accent,#795c2f)!important;outline-offset:2px!important;
+}
+/* MOD 7: correctly-sized trend graphic, keeps graph and data unchanged. */
+html[data-fa-theme] body .strategy-match-main .strategy-graph-icon{
+ display:grid!important;place-items:center!important;flex:0 0 30px!important;
+ width:30px!important;height:30px!important;min-width:30px!important;min-height:30px!important;
+ background:var(--smd-accent-soft,#efe7db)!important;color:var(--smd-accent,#795c2f)!important;
+ border-radius:9px!important;font-size:0!important;
+}
+html[data-fa-theme] body .strategy-match-main .strategy-graph-icon svg{
+ display:block;width:19px;height:19px;stroke:currentColor;fill:none;
+}
+/* MOD 8: compact drawdown/walk-forward headers only; status badges retained. */
+html[data-fa-theme] body .strategy-match-main .strategy-insight-header{
+ display:flex!important;align-items:center!important;justify-content:space-between!important;
+ flex-direction:row!important;flex-wrap:wrap!important;
+ padding:9px 13px!important;min-height:54px!important;gap:8px 12px!important;
+ background:var(--smd-soft,#f6f3ee)!important;
+ border-bottom:1px solid var(--smd-border,#e2dacf)!important;
+}
+html[data-fa-theme] body .strategy-match-main .strategy-insight-heading{
+ display:flex!important;align-items:center!important;gap:9px!important;min-width:0!important;
+ flex:1 1 400px!important;
+}
+html[data-fa-theme] body .strategy-match-main .strategy-insight-heading h2{
+ font-size:13px!important;line-height:1.24!important;margin:0!important;letter-spacing:-.2px!important;
+ color:var(--smd-ink,#292c2c)!important;
+}
+html[data-fa-theme] body .strategy-match-main .strategy-insight-heading p{
+ margin:3px 0 0!important;font-size:9px!important;line-height:1.25!important;
+ color:var(--smd-muted,#666)!important;
+}
+html[data-fa-theme] body .strategy-match-main .strategy-insight-icon{
+ display:grid!important;place-items:center!important;flex:0 0 30px!important;
+ width:30px!important;height:30px!important;min-width:30px!important;min-height:30px!important;
+ font-size:0!important;border-radius:9px!important;
+}
+html[data-fa-theme] body .strategy-match-main .strategy-insight-icon svg{
+ display:block!important;width:19px!important;height:19px!important;fill:none;stroke:currentColor;
+}
+html[data-fa-theme] body .strategy-match-main .strategy-insight-pill{
+ flex:0 0 auto!important;min-height:24px!important;
+ border:1px solid var(--smd-border,#ddd)!important;border-radius:999px!important;
+ background:var(--smd-panel,#fff)!important;color:var(--smd-ink,#34383a)!important;
+ padding:5px 9px!important;line-height:1.15!important;font-size:8px!important;
+ letter-spacing:0!important;white-space:nowrap!important;max-width:100%!important;
+}
+@media(max-width:1050px){
+ html[data-fa-theme] body .strategy-match-main .strategy-performance-rows{
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+ }
+ html[data-fa-theme] body .strategy-match-main .fa-batch-workspace-grid{
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+ }
+}
+@media(max-width:760px){
+ html[data-fa-theme] body .strategy-match-main .strategy-performance-rows,
+ html[data-fa-theme] body .strategy-match-main .fa-batch-workspace-grid{
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+ }
+ html[data-fa-theme] body .strategy-match-main .strategy-performance-rows>.fa-batch-kpi-card{
+  min-height:162px!important;padding:12px 11px 11px!important;gap:6px!important;
+ }
+ html[data-fa-theme] body .strategy-match-main .fa-batch-kpi-icon{
+  flex-basis:32px;width:32px;height:32px;border-radius:10px;
+ }
+ html[data-fa-theme] body .strategy-match-main .fa-batch-kpi-icon svg{width:20px;height:20px}
+ html[data-fa-theme] body .strategy-match-main .fa-batch-kpi-card dt{font-size:10px!important;min-height:34px!important;gap:6px!important}
+ html[data-fa-theme] body .strategy-match-main .strategy-performance-rows>.fa-batch-kpi-card dd{
+  font-size:clamp(19px,5.4vw,27px)!important;
+ }
+ html[data-fa-theme] body .strategy-match-main .strategy-performance-rows>.fa-batch-kpi-card #kNet{
+  font-size:clamp(12px,3.65vw,18px)!important;
+ }
+ html[data-fa-theme] body .strategy-match-main .fa-batch-kpi-caption{font-size:9px!important}
+ html[data-fa-theme] body .strategy-match-main .fa-batch-workspace-head{
+  align-items:flex-start;flex-direction:column;gap:3px;
+ }
+ html[data-fa-theme] body .strategy-match-main .fa-batch-workspace-head span{text-align:left;font-size:9px}
+ html[data-fa-theme] body .strategy-match-main nav.fa41-section-nav.fa-batch-workspaces .fa-batch-workspace-grid>a.fa-batch-tab{
+  min-height:68px!important;padding:9px 8px!important;gap:7px!important;
+ }
+ html[data-fa-theme] body .strategy-match-main .fa-batch-tab-icon{flex:0 0 28px;width:28px;height:28px!important}
+ html[data-fa-theme] body .strategy-match-main .fa-batch-tab-icon svg{width:15px;height:15px}
+ html[data-fa-theme] body .strategy-match-main .fa-batch-tab-copy strong{font-size:10px!important}
+ html[data-fa-theme] body .strategy-match-main .fa-batch-tab-copy small{font-size:8px!important}
+ html[data-fa-theme] body .strategy-match-main .strategy-insight-header{padding:10px 12px!important;gap:8px!important}
+ html[data-fa-theme] body .strategy-match-main .strategy-insight-heading{flex:1 1 100%!important}
+ html[data-fa-theme] body .strategy-match-main .strategy-insight-pill{align-self:flex-start!important}
+}
+@media(max-width:360px){
+ html[data-fa-theme] body .strategy-match-main .strategy-performance-rows>.fa-batch-kpi-card{
+  min-height:159px!important;padding:10px 8px!important;
+ }
+ html[data-fa-theme] body .strategy-match-main .fa-batch-kpi-card dt{font-size:9px!important;gap:5px!important}
+ html[data-fa-theme] body .strategy-match-main .fa-batch-kpi-icon{width:29px;height:29px;flex-basis:29px}
+ html[data-fa-theme] body .strategy-match-main .fa-batch-kpi-caption{font-size:8px!important}
+ html[data-fa-theme] body .strategy-match-main .fa-batch-workspace-grid>a.fa-batch-tab{
+  padding:8px 6px!important;gap:5px!important;
+ }
+}
+</style>
+<style id="fa-batch-net-semantic-colors-20261122">
+html[data-fa-theme] body .strategy-match-main .strategy-performance-rows>.fa-batch-kpi-card #kNet.positive{color:var(--smd-positive,#08774b)!important}
+html[data-fa-theme] body .strategy-match-main .strategy-performance-rows>.fa-batch-kpi-card #kNet.negative{color:var(--smd-negative,#ba2646)!important}
+</style>
+<style id="fa-banner-first-order-20261122">
+/* Only the approved page order is changed: hero, nav, KPI summary. */
+html[data-fa-theme] body .strategy-match-main .strategy-detail-hero{
+ width:100%!important;margin-bottom:12px!important;
+}
+html[data-fa-theme] body .strategy-match-main .strategy-detail-overview{
+ display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+ width:100%!important;gap:0!important;
+}
+</style>
+<style id="smd-clean-single-banner-20261122">
+/* Strategy Details: keep the important information once, in the one banner. */
+html[data-fa-theme] body .strategy-match-main>.strategy-detail-hero{
+ display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;
+ grid-template-rows:auto auto auto!important;align-content:start!important;
+ align-items:center!important;column-gap:14px!important;row-gap:7px!important;
+ padding:13px 18px 15px!important;min-height:0!important;max-height:none!important;
+ border-radius:17px!important;margin:0 0 12px!important;
+}
+html[data-fa-theme] body .strategy-match-main>.strategy-detail-hero>.smd-clean-hero-toolbar{
+ grid-column:1/-1!important;grid-row:1!important;position:relative!important;z-index:3!important;
+ display:flex!important;align-items:center!important;justify-content:space-between!important;
+ gap:9px!important;width:100%!important;padding-right:35px!important;min-width:0!important;
+}
+html[data-fa-theme] body .strategy-match-main>.strategy-detail-hero .strategy-hero-label{
+ display:inline-flex!important;align-items:center!important;margin:0!important;
+ padding:4px 8px!important;border-radius:999px!important;
+ font-size:9px!important;letter-spacing:.05em!important;font-weight:850!important;
+ white-space:nowrap!important;color:var(--smd-onhero,#fff)!important;
+ background:color-mix(in srgb,#fff 13%,transparent)!important;
+ border:1px solid color-mix(in srgb,#fff 30%,transparent)!important;
+}
+html[data-fa-theme] body .strategy-match-main>.strategy-detail-hero .smd-clean-back{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ flex:0 0 auto!important;gap:5px!important;margin:0!important;
+ padding:6px 10px!important;min-height:30px!important;
+ border-radius:10px!important;border:1px solid #fff!important;
+ color:var(--fa9v5-accent,#795c2f)!important;background:#fff!important;
+ box-shadow:none!important;font-size:10px!important;font-weight:800!important;
+ white-space:nowrap!important;text-decoration:none!important;
+}
+html[data-fa-theme-mode="dark"] body .strategy-match-main>.strategy-detail-hero .smd-clean-back{
+ color:color-mix(in srgb,var(--fa9v5-accent,#795c2f) 45%,#151515 55%)!important;
+}
+html[data-fa-theme] body .strategy-match-main>.strategy-detail-hero .smd-clean-back svg{
+ display:block;width:14px;height:14px;flex:none;stroke:currentColor;fill:none;
+}
+html[data-fa-theme] body .strategy-match-main>.strategy-detail-hero .smd-back-label-short{display:none!important}
+html[data-fa-theme] body .strategy-match-main>.strategy-detail-hero .strategy-detail-hero-main{
+ grid-column:1!important;grid-row:2!important;align-self:center!important;min-width:0!important;
+}
+html[data-fa-theme] body .strategy-match-main>.strategy-detail-hero h1{
+ margin:2px 0!important;font-size:clamp(20px,2.1vw,29px)!important;
+ line-height:1.15!important;letter-spacing:-.45px!important;
+ overflow-wrap:anywhere!important;
+}
+html[data-fa-theme] body .strategy-match-main>.strategy-detail-hero #subtitle{
+ display:none!important;
+}
+html[data-fa-theme] body .strategy-match-main>.strategy-detail-hero>.strategy-lifecycle-badge{
+ grid-column:2!important;grid-row:2!important;align-self:center!important;
+ justify-self:end!important;position:relative!important;
+ margin:0!important;white-space:nowrap!important;
+ padding:6px 10px!important;font-size:9px!important;
+}
+html[data-fa-theme] body .strategy-match-main>.strategy-detail-hero>.strategy-rule-meta{
+ grid-column:1/-1!important;grid-row:3!important;display:flex!important;
+ align-items:center!important;flex-wrap:wrap!important;
+ justify-content:flex-start!important;gap:7px 21px!important;
+ width:100%!important;margin:1px 0 0!important;
+ padding:10px 0 0!important;border-top:1px solid color-mix(in srgb,#fff 27%,transparent)!important;
+}
+html[data-fa-theme] body .strategy-match-main>.strategy-detail-hero .strategy-rule-meta>span{
+ display:flex!important;align-items:baseline!important;gap:5px!important;
+ flex:0 1 auto!important;min-width:0!important;
+}
+html[data-fa-theme] body .strategy-match-main>.strategy-detail-hero .strategy-rule-meta small{
+ font-size:9px!important;letter-spacing:0!important;opacity:.78!important;
+ color:var(--smd-onhero,#fff)!important;
+}
+html[data-fa-theme] body .strategy-match-main>.strategy-detail-hero .strategy-rule-meta b{
+ font-size:11px!important;line-height:1.4!important;
+ color:var(--smd-onhero,#fff)!important;overflow-wrap:anywhere!important;
+}
+html[data-fa-theme] body .strategy-match-main>.strategy-detail-hero .strategy-stake-meta{display:none!important}
+html[data-fa-theme] body .strategy-match-main>.strategy-detail-hero .smd-clean-back:focus-visible{
+ outline:2px solid #fff!important;outline-offset:2px!important;
+}
+/* The connection panel remains fully operable when it matters.
+   Hide routine online/success text; reveal errors, offline mode,
+   drafts pending sync, sync action and reload-required state. */
+html body main.strategy-match-main>#fa-offline-status:not([data-mode]),
+html body main.strategy-match-main>#fa-offline-status[data-mode="online"]:not(:has(#fa-local-draft-badge:not([hidden]),#fa-sync-now:not([hidden]),button:not(#fa-offline-refresh):not(#fa-sync-now):not([hidden]))){
+ display:none!important;
+}
+html body main.strategy-match-main>#fa-offline-status[data-mode="offline"],
+html body main.strategy-match-main>#fa-offline-status[data-mode="error"]{
+ display:flex!important;
+}
+html body main.strategy-match-main>#fa-offline-status{
+ margin:0 0 12px!important;min-height:36px!important;
+ padding:8px 11px!important;box-shadow:none!important;
+}
+@media(max-width:760px){
+ html[data-fa-theme] body .strategy-match-main>.strategy-detail-hero{
+  display:flex!important;flex-direction:column!important;
+  align-items:flex-start!important;gap:9px!important;
+  padding:13px 13px 14px!important;
+ }
+ html[data-fa-theme] body .strategy-match-main>.strategy-detail-hero>.smd-clean-hero-toolbar{
+  width:100%!important;align-self:stretch!important;
+ }
+ html[data-fa-theme] body .strategy-match-main>.strategy-detail-hero .strategy-detail-hero-main{
+  width:100%!important;align-self:stretch!important;
+ }
+ html[data-fa-theme] body .strategy-match-main>.strategy-detail-hero .strategy-lifecycle-badge{
+  align-self:flex-start!important;margin:0!important;
+ }
+ html[data-fa-theme] body .strategy-match-main>.strategy-detail-hero>.strategy-rule-meta{
+  width:100%!important;gap:6px 15px!important;align-self:stretch!important;
+ }
+ html[data-fa-theme] body .strategy-match-main>.strategy-detail-hero h1{
+  font-size:clamp(19px,5vw,25px)!important;
+ }
+}
+@media(max-width:430px){
+ html[data-fa-theme] body .strategy-match-main>.strategy-detail-hero .smd-back-label-full{display:none!important}
+ html[data-fa-theme] body .strategy-match-main>.strategy-detail-hero .smd-back-label-short{display:inline!important}
+ html[data-fa-theme] body .strategy-match-main>.strategy-detail-hero .smd-clean-back{
+  min-height:29px!important;padding:6px 7px!important;font-size:9px!important;
+ }
+ html[data-fa-theme] body .strategy-match-main>.strategy-detail-hero .strategy-hero-label{
+  font-size:8px!important;padding:4px 7px!important;
+ }
+ html[data-fa-theme] body .strategy-match-main>.strategy-detail-hero .strategy-rule-meta small{
+  font-size:8px!important;
+ }
+ html[data-fa-theme] body .strategy-match-main>.strategy-detail-hero .strategy-rule-meta b{font-size:10px!important}
+}
+</style>
+<style id="fa-details-approved-compact-refresh-20261122">
+/* Same compact, translucent, white-icon button as approved Active Strategies.
+   Only presentation changes: same #faHardRefreshButton, same cache-bypass handler. */
+html body main.strategy-match-main > .strategy-detail-hero.fa-hard-refresh-banner-host > #faHardRefreshButton{
+  inset:10px 11px auto auto!important;
+  top:10px!important;right:11px!important;bottom:auto!important;left:auto!important;
+  display:inline-grid!important;place-items:center!important;
+  width:27px!important;height:27px!important;
+  min-width:27px!important;min-height:27px!important;
+  padding:5px!important;
+  border-radius:9px!important;
+  background:color-mix(in srgb,var(--fa9v5-onHero,#fff) 17%,transparent)!important;
+  border:1px solid color-mix(in srgb,var(--fa9v5-onHero,#fff) 33%,transparent)!important;
+  color:var(--fa9v5-onHero,#fff)!important;
+  box-shadow:none!important;
+  z-index:35!important;
+}
+html body main.strategy-match-main > .strategy-detail-hero.fa-hard-refresh-banner-host > #faHardRefreshButton svg{
+  display:block!important;
+  width:15px!important;height:15px!important;
+  min-width:15px!important;min-height:15px!important;
+  stroke:currentColor!important;
+}
+html body main.strategy-match-main > .strategy-detail-hero.fa-hard-refresh-banner-host > #faHardRefreshButton:focus-visible{
+  outline:2px solid var(--fa9v5-onHero,#fff)!important;
+  outline-offset:2px!important;
+}
+@media(max-width:760px){
+  html body main.strategy-match-main > .strategy-detail-hero.fa-hard-refresh-banner-host > #faHardRefreshButton{
+    inset:9px 9px auto auto!important;
+    top:9px!important;right:9px!important;bottom:auto!important;left:auto!important;
+    width:25px!important;height:25px!important;
+    min-width:25px!important;min-height:25px!important;
+    padding:4px!important;
+    border-radius:8px!important;
+  }
+  html body main.strategy-match-main > .strategy-detail-hero.fa-hard-refresh-banner-host > #faHardRefreshButton svg{
+    width:14px!important;height:14px!important;min-width:14px!important;min-height:14px!important;
+  }
+}
+</style>
+<style id="smd-drawdown-forward-kpi2-20261122">
+/* Approved KPI 2: only 4 Drawdown + 4 Walk-Forward cards.
+   Original dynamic strong IDs, hidden explanatory notes, charts & JS unchanged. */
+html[data-fa-theme] body .strategy-match-main :is(#strategyDrawdownSection,#strategyWalkForwardSection) .strategy-insight-grid {
+ display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;
+ gap:12px!important;align-items:stretch!important;margin-bottom:17px!important;
+}
+html[data-fa-theme] body .strategy-match-main :is(#strategyDrawdownSection,#strategyWalkForwardSection) .strategy-insight-grid > .strategy-insight-metric.smd-kpi2 {
+ --smd-kpi2-color:var(--smd-accent,#795c2f);
+ display:flex!important;flex-direction:column!important;align-items:stretch!important;
+ justify-content:flex-start!important;gap:13px!important;
+ position:relative!important;isolation:isolate!important;overflow:hidden!important;
+ min-width:0!important;min-height:146px!important;height:auto!important;
+ padding:17px 16px 16px!important;margin:0!important;
+ background:var(--smd-panel,var(--fa9v5-surface,#fff))!important;
+ border:1px solid var(--smd-border,var(--fa9v5-line,#e2dacf))!important;
+ border-radius:19px!important;
+ box-shadow:0 6px 16px color-mix(in srgb,var(--smd-ink,#2e3441) 6%,transparent)!important;
+ text-align:left!important;
+}
+html[data-fa-theme] body .strategy-match-main :is(#strategyDrawdownSection,#strategyWalkForwardSection) .strategy-insight-grid > .smd-kpi2[data-kpi2-tone="rose"]{--smd-kpi2-color:#d83a59}
+html[data-fa-theme] body .strategy-match-main :is(#strategyDrawdownSection,#strategyWalkForwardSection) .strategy-insight-grid > .smd-kpi2[data-kpi2-tone="amber"]{--smd-kpi2-color:#d68d13}
+html[data-fa-theme] body .strategy-match-main :is(#strategyDrawdownSection,#strategyWalkForwardSection) .strategy-insight-grid > .smd-kpi2[data-kpi2-tone="blue"]{--smd-kpi2-color:#1975d2}
+html[data-fa-theme] body .strategy-match-main :is(#strategyDrawdownSection,#strategyWalkForwardSection) .strategy-insight-grid > .smd-kpi2[data-kpi2-tone="green"]{--smd-kpi2-color:#0e9b6a}
+html[data-fa-theme] body .strategy-match-main :is(#strategyDrawdownSection,#strategyWalkForwardSection) .strategy-insight-grid > .smd-kpi2[data-kpi2-tone="teal"]{--smd-kpi2-color:#168e9d}
+html[data-fa-theme] body .strategy-match-main :is(#strategyDrawdownSection,#strategyWalkForwardSection) .strategy-insight-grid > .smd-kpi2[data-kpi2-tone="violet"]{--smd-kpi2-color:#7653d9}
+html[data-fa-theme] body .strategy-match-main :is(#strategyDrawdownSection,#strategyWalkForwardSection) .strategy-insight-grid > .smd-kpi2::before{
+ content:""!important;position:absolute!important;display:block!important;z-index:0!important;
+ pointer-events:none!important;
+ width:145px!important;height:95px!important;right:-25px!important;bottom:-32px!important;
+ background:linear-gradient(135deg,transparent 0%,color-mix(in srgb,var(--smd-kpi2-color) 13%,transparent) 100%)!important;
+ border-radius:85% 10% 0 0 / 100% 14% 0 0!important;
+ transform:rotate(-9deg)!important;
+}
+html[data-fa-theme] body .strategy-match-main :is(#strategyDrawdownSection,#strategyWalkForwardSection) .strategy-insight-grid > .smd-kpi2::after{
+ content:""!important;position:absolute!important;display:block!important;z-index:0!important;
+ pointer-events:none!important;
+ width:90px!important;height:49px!important;right:-17px!important;bottom:-19px!important;
+ background:color-mix(in srgb,var(--smd-kpi2-color) 8%,transparent)!important;
+ border-radius:100% 0 0 0!important;transform:rotate(-8deg)!important;
+}
+html[data-fa-theme] body .strategy-match-main :is(#strategyDrawdownSection,#strategyWalkForwardSection) .strategy-insight-grid > .smd-kpi2 .smd-kpi2-heading{
+ display:flex!important;flex-flow:row nowrap!important;align-items:center!important;
+ justify-content:flex-start!important;gap:11px!important;
+ position:relative!important;z-index:1!important;
+ min-width:0!important;min-height:42px!important;
+ margin:0!important;padding:0!important;
+}
+html[data-fa-theme] body .strategy-match-main :is(#strategyDrawdownSection,#strategyWalkForwardSection) .strategy-insight-grid > .smd-kpi2 .smd-kpi2-icon{
+ display:grid!important;place-items:center!important;flex:0 0 42px!important;
+ width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;
+ border-radius:12px!important;
+ color:var(--smd-kpi2-color)!important;
+ background:linear-gradient(145deg,
+  color-mix(in srgb,var(--smd-kpi2-color) 16%,var(--smd-panel,#fff)),
+  color-mix(in srgb,var(--smd-kpi2-color) 7%,var(--smd-panel,#fff)))!important;
+ border:1px solid color-mix(in srgb,var(--smd-kpi2-color) 16%,var(--smd-border,#e5e1d9))!important;
+ box-shadow:0 2px 7px color-mix(in srgb,var(--smd-kpi2-color) 7%,transparent)!important;
+}
+html[data-fa-theme] body .strategy-match-main :is(#strategyDrawdownSection,#strategyWalkForwardSection) .strategy-insight-grid > .smd-kpi2 .smd-kpi2-icon svg{
+ display:block!important;flex:none!important;width:24px!important;height:24px!important;
+ fill:none!important;stroke:currentColor!important;
+}
+html[data-fa-theme] body .strategy-match-main :is(#strategyDrawdownSection,#strategyWalkForwardSection) .strategy-insight-grid > .smd-kpi2 .smd-kpi2-label{
+ display:block!important;min-width:0!important;
+ color:var(--smd-ink,#303746)!important;
+ font-size:12px!important;line-height:1.35!important;font-weight:800!important;
+ letter-spacing:0!important;text-transform:none!important;
+ overflow-wrap:anywhere!important;white-space:normal!important;
+}
+html[data-fa-theme] body .strategy-match-main :is(#strategyDrawdownSection,#strategyWalkForwardSection) .strategy-insight-grid > .smd-kpi2 > strong{
+ display:block!important;position:relative!important;z-index:1!important;
+ align-self:flex-start!important;min-width:0!important;max-width:100%!important;width:auto!important;
+ margin:0!important;padding:0!important;
+ font-size:clamp(21px,1.8vw,31px)!important;font-weight:900!important;
+ line-height:1.22!important;letter-spacing:-.04em!important;
+ font-variant-numeric:tabular-nums!important;
+ color:var(--smd-ink,#293347)!important;
+ white-space:normal!important;overflow-wrap:anywhere!important;
+}
+html[data-fa-theme] body .strategy-match-main :is(#strategyDrawdownSection,#strategyWalkForwardSection) .strategy-insight-grid > .smd-kpi2 > strong.insight-negative{
+ color:var(--smd-negative,#b12847)!important;
+}
+html[data-fa-theme] body .strategy-match-main :is(#strategyDrawdownSection,#strategyWalkForwardSection) .strategy-insight-grid > .smd-kpi2 > strong.insight-positive{
+ color:var(--smd-positive,#08774b)!important;
+}
+html[data-fa-theme] body .strategy-match-main #strategyDrawdownSection .strategy-insight-grid > .smd-kpi2 > #ddRange{
+ font-size:clamp(16px,1.55vw,23px)!important;line-height:1.3!important;
+}
+html[data-fa-theme] body .strategy-match-main #strategyWalkForwardSection .strategy-insight-grid > .smd-kpi2 > #walkNet{
+ font-size:clamp(19px,1.65vw,27px)!important;
+}
+html[data-fa-theme] body .strategy-match-main :is(#strategyDrawdownSection,#strategyWalkForwardSection) .strategy-insight-grid > .smd-kpi2 > small{
+ display:none!important;
+}
+@media(max-width:1100px){
+ html[data-fa-theme] body .strategy-match-main :is(#strategyDrawdownSection,#strategyWalkForwardSection) .strategy-insight-grid{
+   grid-template-columns:repeat(2,minmax(0,1fr))!important;
+ }
+}
+@media(max-width:700px){
+ html[data-fa-theme] body .strategy-match-main :is(#strategyDrawdownSection,#strategyWalkForwardSection) .strategy-insight-grid{gap:9px!important;}
+ html[data-fa-theme] body .strategy-match-main :is(#strategyDrawdownSection,#strategyWalkForwardSection) .strategy-insight-grid > .smd-kpi2{
+  padding:12px 11px 13px!important;min-height:132px!important;gap:10px!important;border-radius:16px!important;
+ }
+ html[data-fa-theme] body .strategy-match-main :is(#strategyDrawdownSection,#strategyWalkForwardSection) .strategy-insight-grid > .smd-kpi2 .smd-kpi2-heading{
+  gap:8px!important;min-height:35px!important;
+ }
+ html[data-fa-theme] body .strategy-match-main :is(#strategyDrawdownSection,#strategyWalkForwardSection) .strategy-insight-grid > .smd-kpi2 .smd-kpi2-icon{
+  flex-basis:35px!important;min-width:35px!important;min-height:35px!important;width:35px!important;height:35px!important;border-radius:10px!important;
+ }
+ html[data-fa-theme] body .strategy-match-main :is(#strategyDrawdownSection,#strategyWalkForwardSection) .strategy-insight-grid > .smd-kpi2 .smd-kpi2-icon svg{
+  width:20px!important;height:20px!important;
+ }
+ html[data-fa-theme] body .strategy-match-main :is(#strategyDrawdownSection,#strategyWalkForwardSection) .strategy-insight-grid > .smd-kpi2 .smd-kpi2-label{
+  font-size:10px!important;line-height:1.3!important;
+ }
+ html[data-fa-theme] body .strategy-match-main :is(#strategyDrawdownSection,#strategyWalkForwardSection) .strategy-insight-grid > .smd-kpi2 > strong{
+  font-size:clamp(19px,4.7vw,26px)!important;
+ }
+ html[data-fa-theme] body .strategy-match-main #strategyDrawdownSection .strategy-insight-grid > .smd-kpi2 > #ddRange{
+  font-size:clamp(14px,3.7vw,19px)!important;
+ }
+ html[data-fa-theme] body .strategy-match-main #strategyWalkForwardSection .strategy-insight-grid > .smd-kpi2 > #walkNet{
+  font-size:clamp(16px,3.8vw,22px)!important;
+ }
+ html[data-fa-theme] body .strategy-match-main :is(#strategyDrawdownSection,#strategyWalkForwardSection) .strategy-insight-grid > .smd-kpi2::before{
+  width:104px!important;height:72px!important;right:-28px!important;bottom:-30px!important;
+ }
+}
+@media(max-width:360px){
+ html[data-fa-theme] body .strategy-match-main :is(#strategyDrawdownSection,#strategyWalkForwardSection) .strategy-insight-grid{
+  grid-template-columns:minmax(0,1fr)!important;
+ }
+ html[data-fa-theme] body .strategy-match-main :is(#strategyDrawdownSection,#strategyWalkForwardSection) .strategy-insight-grid > .smd-kpi2{
+  min-height:120px!important;padding:12px 13px 12px!important;gap:9px!important;
+ }
+}
+</style>
+<style id="fa-approved-mobile-mods-1-to-3">
+@media (max-width:760px) {
+  /* Mobile Mod 2: align Strategy Match Details with other page banners.
+     The old sidebar.css forces a redundant 68px top inset on this page only. */
+  html body main.strategy-match-main {
+    padding-top:13px!important;
+  }
+}
+</style>
+<meta name="theme-color" content="#eef4fc">
+<script id="fa-theme-chrome-prepaint">(()=>{const r=document.documentElement;const c=getComputedStyle(r).getPropertyValue("--fa9-bg").trim();if(c)document.querySelector('meta[name="theme-color"]').content=c;})();</script>
+
+<style id="fa-smd-mobile-refine">
+@media(max-width:760px){
+ html[data-fa-theme] body .strategy-match-main #strategyMatchRegistry{scroll-margin-top:88px!important;min-width:0!important;max-width:100%!important}
+ html[data-fa-theme][data-fa-theme] body .strategy-match-main .strategy-match-table-wrap{
+  box-sizing:border-box!important;width:auto!important;min-width:0!important;max-width:calc(100% - 16px)!important;margin-inline:8px!important
+ }
+ html[data-fa-theme][data-fa-theme] body .strategy-match-main .strategy-match-table,
+ html[data-fa-theme][data-fa-theme] body .strategy-match-main #rows{box-sizing:border-box!important}
+ html[data-fa-theme][data-fa-theme] body .strategy-match-main .strategy-match-filters{
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important
+ }
+ html[data-fa-theme][data-fa-theme] body .strategy-match-main .strategy-match-filters .search{grid-column:1/-1!important}
+ html[data-fa-theme][data-fa-theme] body .strategy-match-main .strategy-match-filters .field{height:36px!important;min-height:36px!important;padding-inline:9px!important;font-size:12px!important}
+ html[data-fa-theme][data-fa-theme] body .strategy-match-main #rows>tr:has(.fa-smd-card),
+ html[data-fa-theme][data-fa-theme] body .strategy-match-main #rows>tr:nth-child(even):has(.fa-smd-card){
+  box-sizing:border-box!important;background:var(--fa9v5-surface)!important
+ }
+ html[data-fa-theme][data-fa-theme] body .strategy-match-main #rows>tr:has(.fa-smd-card)>td.fa-smd-card-cell{
+  box-sizing:border-box!important;background:transparent!important
+ }
+ html[data-fa-theme] body .strategy-match-main #rows .fa-smd-card{padding:10px!important;background:var(--fa9v5-surface)!important}
+ html[data-fa-theme] body .strategy-match-main #rows .fa-smd-card .fa-rc-card-pair{padding-block:4px 8px;gap:7px}
+ html[data-fa-theme] body .strategy-match-main #rows .fa-smd-line{padding:7px 0;gap:6px;min-height:0}
+ html[data-fa-theme] body .strategy-match-main #rows .fa-smd-line:last-child{padding-bottom:2px}
+ html[data-fa-theme] body .strategy-match-main #rows .fa-smd-odds{box-sizing:border-box;padding:4px 8px}
+ html[data-fa-theme] body .strategy-match-main #rows .fa-smd-prediction-odds{
+  background:var(--fa9v5-accent)!important;color:var(--fa9v5-buttonText,#fff)!important;border-color:var(--fa9v5-accent)!important
+ }
+}
+</style>
+
+<style id="smd-functional-workspaces">
+/* Four workspaces, original analytical sections retained. */
+html body main.strategy-match-main > [data-smd-panel][hidden]{display:none!important}
+html body main.strategy-match-main > .smd-grouped-workspace:not([hidden]){display:grid!important;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0;width:100%}
+html body main.strategy-match-main > .smd-grouped-workspace > *{min-width:0;max-width:100%;margin-bottom:0!important}
+html[data-fa-theme] body .strategy-match-main .fa-batch-workspace-grid[role=tablist]{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+html[data-fa-theme] body .strategy-match-main #strategyOverview{grid-template-columns:minmax(0,1fr)!important;gap:12px!important}
+html[data-fa-theme] body .strategy-match-main #strategyOverview > #strategyPerformanceGraph{min-width:0!important;margin-bottom:0!important}
+@media(max-width:1100px){html[data-fa-theme] body .strategy-match-main .fa-batch-workspace-grid[role=tablist]{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(max-width:480px){
+ html[data-fa-theme] body .strategy-match-main .fa-batch-workspace-grid[role=tablist]{gap:7px!important}
+ html[data-fa-theme] body .strategy-match-main nav.fa41-section-nav.fa-batch-workspaces .fa-batch-workspace-grid>a.fa-batch-tab{flex-direction:column!important;justify-content:center!important;gap:5px!important;padding:9px 5px!important;min-height:78px!important}
+ html[data-fa-theme] body .strategy-match-main .fa-batch-tab-copy{align-items:center!important;text-align:center!important}
+ html[data-fa-theme] body .strategy-match-main .fa-batch-tab-copy strong{font-size:11px!important}
+ html[data-fa-theme] body .strategy-match-main .fa-batch-tab-copy small{display:block!important;font-size:9px!important}
+}
+</style>
+<style id="smd-lifecycle-history-style">
+#strategyLifecycleHistory{min-width:0;padding:16px}
+#strategyLifecycleHistory[hidden]{display:none!important}
+#strategyLifecycleHistory .lh-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+#strategyLifecycleHistory .lh-tile,#strategyLifecycleHistory .lh-event{min-width:0;border:1px solid var(--fa9v5-line,#dce5e8);padding:12px;border-radius:10px}
+#strategyLifecycleHistory .lh-tile{display:grid;gap:5px;background:var(--fa9v5-soft,#f5f8f8)}
+#strategyLifecycleHistory .lh-tile b{font-size:20px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#strategyLifecycleHistory .lh-note,#strategyLifecycleHistory small{color:var(--fa9v5-muted,#64748b);font-size:12px;line-height:1.5}
+#strategyLifecycleHistory .lh-events{display:grid;gap:9px}
+#strategyLifecycleHistory .lh-event-head{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#strategyLifecycleHistory .lh-event h3{margin:0;font-size:15px}
+#strategyLifecycleHistory .lh-event p{margin:6px 0;font-size:12px;line-height:1.5}
+#strategyLifecycleHistory .lh-event details{margin-top:8px}
+#strategyLifecycleHistory .lh-event summary{cursor:pointer;font-weight:650;font-size:12px}
+#strategyLifecycleHistory .lh-measures{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:8px 0;font-size:12px}
+#strategyLifecycleHistory .lh-good{color:var(--fa9v9-statusSuccessText,#14794b)!important}
+#strategyLifecycleHistory .lh-bad{color:var(--fa9v9-statusDangerText,#b42336)!important}
+#strategyLifecycleHistory .lh-warn{color:var(--fa9v9-statusWarningText,#a16b13)!important}
+@media(max-width:600px){#strategyLifecycleHistory{padding:10px}#strategyLifecycleHistory .lh-tile{padding:8px}#strategyLifecycleHistory .lh-tile b{font-size:16px}}
+</style>
+<style id="approved-smd-performance-colors">
+html body .strategy-match-main #strategyWalkForwardSection .strategy-wfe-table tbody td{font-weight:800!important}
+html body .strategy-match-main #strategyWalkForwardSection .strategy-wfe-table :is(td,b).insight-positive,
+html[data-fa-theme] body .strategy-match-main #strategyWalkForwardSection .strategy-wfe-table :is(td,b).insight-positive{color:var(--smd-positive,var(--fa9v9-statusSuccessText,#14794b))!important;-webkit-text-fill-color:var(--smd-positive,var(--fa9v9-statusSuccessText,#14794b))!important;font-weight:850!important}
+html body .strategy-match-main #strategyWalkForwardSection .strategy-wfe-table :is(td,b).insight-negative,
+html[data-fa-theme] body .strategy-match-main #strategyWalkForwardSection .strategy-wfe-table :is(td,b).insight-negative{color:var(--smd-negative,var(--fa9v9-statusDangerText,#b42336))!important;-webkit-text-fill-color:var(--smd-negative,var(--fa9v9-statusDangerText,#b42336))!important;font-weight:850!important}
+html body .strategy-match-main #strategyWalkForwardSection .strategy-wfe-table td::before{color:var(--fa41-muted,#64748b)!important;-webkit-text-fill-color:var(--fa41-muted,#64748b)!important}
+#strategyLifecycleHistory :is(.lh-event-head h3,.lh-event-date,.lh-measures b,.lh-tile b){font-weight:850!important}
+html body .strategy-match-main #strategyLifecycleHistory .lh-good{color:var(--fa9v9-statusSuccessText,#14794b)!important;-webkit-text-fill-color:var(--fa9v9-statusSuccessText,#14794b)!important;font-weight:850!important}
+html body .strategy-match-main #strategyLifecycleHistory .lh-bad{color:var(--fa9v9-statusDangerText,#b42336)!important;-webkit-text-fill-color:var(--fa9v9-statusDangerText,#b42336)!important;font-weight:850!important}
+html body .strategy-match-main #strategyLifecycleHistory .lh-warn{color:var(--fa9v9-statusWarningText,#a16b13)!important;-webkit-text-fill-color:var(--fa9v9-statusWarningText,#a16b13)!important;font-weight:850!important}
+#strategyLifecycleHistory .lh-measures b{display:block;overflow-wrap:anywhere}
+</style>
+<style id="lh-behaviour-style">
+#strategyLifecycleHistory .lh-behaviour{padding:14px;border-left:4px solid var(--lh-behaviour-colour);background:color-mix(in srgb,var(--lh-behaviour-colour) 8%,transparent)}
+#strategyLifecycleHistory .lh-behaviour[data-behaviour="neutral"]{--lh-behaviour-colour:#64748b}
+#strategyLifecycleHistory .lh-behaviour[data-behaviour="stable"]{--lh-behaviour-colour:#16a34a}
+#strategyLifecycleHistory .lh-behaviour[data-behaviour="resilient"]{--lh-behaviour-colour:#2563eb}
+#strategyLifecycleHistory .lh-behaviour[data-behaviour="developing"]{--lh-behaviour-colour:#7e22ce}
+#strategyLifecycleHistory .lh-behaviour[data-behaviour="fragile"]{--lh-behaviour-colour:#b45309}
+#strategyLifecycleHistory .lh-behaviour[data-behaviour="demoted"]{--lh-behaviour-colour:#dc2626}
+#strategyLifecycleHistory .lh-behaviour-title{color:var(--lh-behaviour-colour);font-weight:800;margin:5px 0;font-size:1.15rem}
+#strategyLifecycleHistory .lh-behaviour p{margin:4px 0 0}
+.lh-behaviour[data-behaviour="developing"]{background:#f3e8ff!important;border-color:#d8b4fe!important}.lh-behaviour[data-behaviour="developing"] .lh-behaviour-title{color:#7e22ce!important}
+
+#strategyLifecycleHistory .lh-behaviour-target,#strategyLifecycleHistory .lh-behaviour-progress-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:9px;font-size:12px;line-height:1.35}
+#strategyLifecycleHistory .lh-behaviour-next{display:inline-flex;align-items:center;border:1px solid var(--lh-target-border,#cbd5e1)!important;border-radius:7px;padding:4px 8px;background:var(--lh-target-bg,#f1f5f9)!important;color:var(--lh-target-fg,#64748b)!important;-webkit-text-fill-color:var(--lh-target-fg,#64748b)!important;font-size:11px;font-weight:850;line-height:1.25}
+#strategyLifecycleHistory .lh-behaviour-next[data-tone="stable"]{--lh-target-fg:#15803d;--lh-target-bg:#e8f5e9;--lh-target-border:#b9dfc0}
+#strategyLifecycleHistory .lh-behaviour-next[data-tone="resilient"]{--lh-target-fg:#2563eb;--lh-target-bg:#eaf1ff;--lh-target-border:#bfd3fc}
+#strategyLifecycleHistory .lh-behaviour-next[data-tone="fragile"]{--lh-target-fg:#b45309;--lh-target-bg:#fff4df;--lh-target-border:#f4d49a}
+#strategyLifecycleHistory .lh-behaviour-next[data-tone="developing"]{--lh-target-fg:#7e22ce;--lh-target-bg:#f3e8ff;--lh-target-border:#d8b4fe}
+#strategyLifecycleHistory .lh-behaviour-progress-head{font-weight:800;margin-top:10px}
+#strategyLifecycleHistory progress.lh-behaviour-progress{display:block;width:100%;height:8px;margin:6px 0 7px;border:0;border-radius:999px;overflow:hidden;background:var(--fa9v5-line,#e5e7eb);accent-color:var(--lh-behaviour-colour);appearance:none}
+#strategyLifecycleHistory progress.lh-behaviour-progress::-webkit-progress-bar{background:var(--fa9v5-line,#e5e7eb);border-radius:999px}
+#strategyLifecycleHistory progress.lh-behaviour-progress::-webkit-progress-value{background:var(--lh-behaviour-colour);border-radius:999px}
+#strategyLifecycleHistory progress.lh-behaviour-progress::-moz-progress-bar{background:var(--lh-behaviour-colour);border-radius:999px}
+</style>
+<style>html body .fa-global-hard-refresh, html body .add-team-logo, html body .country-logo-field, html body #fa-pending-edits,html body [for$="LogoInput"],html body #removeHomeLogo,html body #removeAwayLogo,html.fa-snapshot body :is(.add-top,#addForm,#openEditButton,.row-delete-button){display:none!important}</style></head><body><button type="button" id="mobileMenuBtn" class="mobile-nav-toggle" aria-label="Open navigation" aria-expanded="false" aria-controls="footballAnalyticsSidebar" disabled>☰</button><div class="mobile-nav-backdrop" hidden></div>
+
+<div class="mobile-top" aria-label="Football Analytics mobile header"><div class="mobile-brand"><span class="ball" aria-hidden="true">⚽</span><span>Football Analytics</span></div></div>
+<div class="app fa-sidebar-shell"><aside class="sidebar fa-shared-sidebar" id="footballAnalyticsSidebar" data-page="strategies" aria-label="Football Analytics navigation"><div class="sidebar-head"><button type="button" class="sidebar-brand-toggle" aria-expanded="false" aria-controls="main-navigation" aria-label="Expand sidebar" title="Expand or pin navigation"><span class="ball" aria-hidden="true">⚽</span><span class="brand-copy"><strong>Football Analytics</strong><small>Match workspace</small></span><span class="sidebar-chevron" aria-hidden="true">‹</span></button><button type="button" class="sidebar-mobile-close" aria-label="Close navigation">×</button></div><nav class="nav" id="main-navigation" aria-label="Main navigation"><section class="nav-group"><div class="nav-group-title">Workspace</div><a href="/overview" title="Overview" aria-label="Overview" ><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7"/><path d="M5.5 9v11h13V9M9 20v-6h6v6"/></svg></span><span class="nav-link-label">Overview</span></a><a href="/matches" title="Matches" aria-label="Matches" ><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 4v16M12 4v16M16 4v16M4 8h16M4 12h16M4 16h16"/></svg></span><span class="nav-link-label">Matches</span></a><a href="/analytics" title="Analytics" aria-label="Analytics"  ><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V4M4 20h17"/><rect x="7" y="12" width="3" height="5" rx="1"/><rect x="12" y="8" width="3" height="9" rx="1"/><rect x="17" y="5" width="3" height="12" rx="1"/></svg></span><span class="nav-link-label">Analytics</span></a></section><section class="nav-group"><div class="nav-group-title">Strategy</div><a href="/strategies" title="Strategies" aria-label="Strategies" class="active" aria-current="page"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 21 8v8l-9 5-9-5V8z"/><circle cx="12" cy="12" r="3"/><path d="m12 3 0 6m9-1-6 3m6 5-6-1m-3 6v-6M3 8l6 3m-6 5 6-1"/></svg></span><span class="nav-link-label">Strategies</span></a><a href="/plan1" title="Plan 1" aria-label="Plan 1" ><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg></span><span class="nav-link-label">Plan 1</span></a><a href="/plan2" title="Plan 2" aria-label="Plan 2" ><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 8h8v8H8zM8 3v3m8-3v3M8 18v3m8-3v3"/></svg></span><span class="nav-link-label">Plan 2</span></a><a href="/plan3" title="Plan 3" aria-label="Plan 3" ><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V9m6 10V5m6 14v-7m4 7H2M14 5l2 2 5-5"/></svg></span><span class="nav-link-label">Plan 3</span></a></section><section class="nav-group"><div class="nav-group-title">Data</div><a href="/soccerrating-importer" title="SoccerRating Importer" aria-label="SoccerRating Importer" ><span class="ico" aria-hidden="true">⚽</span><span class="nav-link-label">SoccerRating Importer</span></a><a href="/data-notes" title="Data &amp; Notes" aria-label="Data &amp; Notes" ><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v18H5z"/><path d="M8 7h8M8 11h8M8 15h5"/><path d="m4 4 16 16"/></svg></span><span class="nav-link-label">Data &amp; Notes</span></a></section></nav><div class="sidebar-footer"><div class="sidebar-status" aria-label="Strategy lifecycle automation is on" title="Lifecycle automation is on"><span class="status-light" aria-hidden="true"></span><div><strong>Lifecycle automation</strong><small>Checks on match updates</small></div><span class="status-on">ON</span></div><button class="settings" id="openSettings" data-settings-bound="1" disabled type="button" title="Settings" aria-label="Open Settings"><span class="settings-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.7 2.9-.2-.1a1.7 1.7 0 0 0-1.8.2l-.1.1h-3.4l-.1-.2a1.7 1.7 0 0 0-1.4-1l-.2-.1-1.8 1.1-1.7-2.9.2-.2a1.7 1.7 0 0 0 .3-1.8l-.1-.2-2-1.1v-3.4l.2-.1a1.7 1.7 0 0 0 1-1.4l.1-.2-1.1-1.8 2.9-1.7.2.2a1.7 1.7 0 0 0 1.8.3l.2-.1 1.1-2h3.4l.1.2a1.7 1.7 0 0 0 1.4 1l.2.1 1.8-1.1 1.7 2.9-.2.2a1.7 1.7 0 0 0-.3 1.8l.1.2 2 1.1v3.4l-.2.1a1.7 1.7 0 0 0-1 1.4z"/></svg></span><span class="settings-label">Settings</span><span class="settings-arrow" aria-hidden="true">›</span></button><div class="sidebar-profile" title="Local Football Analytics workspace"><span class="profile-avatar" aria-hidden="true">FA</span><span class="profile-copy"><strong>Football Analytics</strong><small>Local workspace</small></span><span class="profile-more" aria-hidden="true">•••</span></div></div></aside>
+
+<main class="main strategy-match-main">
+ <section class="strategy-detail-hero" aria-labelledby="title">
+<div class="smd-clean-hero-toolbar"><span class="strategy-hero-label">STRATEGY PERFORMANCE</span><a class="strategy-back smd-clean-back" href="/strategies#strategyPerformanceManager" aria-label="Back to Strategy Manager"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m13 6-6 6 6 6"/><path d="M7 12h13"/></svg><span class="smd-back-label-full">Back to Manager</span><span class="smd-back-label-short">Manager</span></a></div>
+   <div class="strategy-detail-hero-main"><h1 id="title">Strategy match details</h1><p id="subtitle">Matches that satisfy this strategy’s exact trigger rule.</p></div>
+   <div class="strategy-lifecycle-badge" id="strategyLifecycle"><i></i><b>Checking status</b></div>
+   <div class="strategy-rule-meta"><span class="fa-banner-connection" id="smdBannerConnection" data-state="checking" role="status"><i class="fa-status-dot" aria-hidden="true"></i><span>Checking registry</span></span><span><small>SOURCE</small><b id="ruleSheetMeta">—</b></span><span><small>TRIGGER</small><b id="ruleTriggerMeta">—</b></span><span><small>SELECTION</small><b id="ruleSelectionMeta">—</b></span></div>
+  </section>
+ <nav class="fa41-section-nav fa-batch-workspaces" aria-label="Strategy detail sections"><div class="fa-batch-workspace-head"><strong>STRATEGY MATCH DETAILS</strong><span>Detailed analysis, performance, and match-level review</span></div><div class="fa-batch-workspace-grid" role="tablist" aria-label="Strategy detail workspaces"><a href="#strategyOverview" class="fa-batch-tab fa-batch-active" id="smd-tab-strategyOverview" role="tab" aria-controls="strategyPerformanceWorkspace" aria-selected="true" tabindex="0"><span class="fa-batch-tab-icon" aria-hidden="true"><svg fill='none' viewBox='0 0 24 24' stroke='currentColor' stroke-width='2'><rect x='3' y='3' width='7' height='7' rx='1'/><rect x='14' y='3' width='7' height='7' rx='1'/><rect x='3' y='14' width='7' height='7' rx='1'/><rect x='14' y='14' width='7' height='7' rx='1'/></svg></span><span class="fa-batch-tab-copy"><strong>Performance</strong><small>Overview &amp; reliability</small></span></a><a href="#strategyDrawdownSection" class="fa-batch-tab" id="smd-tab-strategyDrawdownSection" role="tab" aria-controls="strategyRiskWorkspace" aria-selected="false" tabindex="-1"><span class="fa-batch-tab-icon" aria-hidden="true"><svg fill='none' viewBox='0 0 24 24' stroke='currentColor' stroke-width='2'><path d='M3 5l7 7 4-4 7 9'/><path d='M16 17h5v-5'/></svg></span><span class="fa-batch-tab-copy"><strong>Risk &amp; Evaluation</strong><small>Drawdown &amp; walk-forward</small></span></a><a href="#strategyMatchRegistry" class="fa-batch-tab" id="smd-tab-strategyMatchRegistry" role="tab" aria-controls="strategyMatchRegistry" aria-selected="false" tabindex="-1"><span class="fa-batch-tab-icon" aria-hidden="true"><svg fill='none' viewBox='0 0 24 24' stroke='currentColor' stroke-width='2'><rect x='3' y='4' width='18' height='16' rx='2'/><path d='M3 10h18M9 4v16'/></svg></span><span class="fa-batch-tab-copy"><strong>Matches</strong><small>Strategy match registry</small></span></a><a href="#strategyLifecycleHistory" class="fa-batch-tab" id="smd-tab-strategyLifecycleHistory" role="tab" aria-controls="strategyLifecycleHistory" aria-selected="false" tabindex="-1"><span class="fa-batch-tab-icon" aria-hidden="true"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v6h6M12 7v5l3 2"/></svg></span><span class="fa-batch-tab-copy"><strong>Lifecycle</strong><small>Promotions &amp; demotions</small></span></a></div></nav>
+<div class="smd-grouped-workspace" id="strategyPerformanceWorkspace" data-smd-panel role="tabpanel" aria-labelledby="smd-tab-strategyOverview">
+<section class="strategy-detail-overview" id="strategyOverview" aria-label="Strategy performance summary">
+  <section class="strategy-performance-summary" aria-label="Performance results">
+   <header class="strategy-performance-heading"><div><h2>Performance summary</h2><p>Rule-matched records · fixed GH₵100 stake</p></div><span>SETTLED MATCHES ONLY</span></header>
+   <dl class="strategy-performance-rows">
+    <div class="strategy-performance-row fa-batch-kpi-card"><dt><span class="fa-batch-kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M7.5 3v4m9-4v4M3.5 10h17M8 14h2m4 0h2m-8 4h2"/></svg></span><span class="fa-batch-kpi-label">Qualifying matches</span></dt><dd id="kMatches" class="strategy-performance-value">—</dd><small class="fa-batch-kpi-caption">Settled strategy matches</small></div>
+    <div class="strategy-performance-row fa-batch-kpi-card"><dt><span class="fa-batch-kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m7.5 12 3.1 3.3 6.5-7"/></svg></span><span class="fa-batch-kpi-label">Wins</span></dt><dd id="kWins" class="strategy-performance-value positive">—</dd><small class="fa-batch-kpi-caption">Winning settled results</small></div>
+    <div class="strategy-performance-row fa-batch-kpi-card"><dt><span class="fa-batch-kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/></svg></span><span class="fa-batch-kpi-label">Losses</span></dt><dd id="kLosses" class="strategy-performance-value negative">—</dd><small class="fa-batch-kpi-caption">Losing settled results</small></div>
+    <div class="strategy-performance-row fa-batch-kpi-card"><dt><span class="fa-batch-kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="8" cy="6" rx="5" ry="2.5"/><path d="M3 6v7c0 1.4 2.2 2.5 5 2.5 1.2 0 2.2-.2 3.1-.6M3 9.5c0 1.4 2.2 2.5 5 2.5m0 4.8v3.6c0 1.5 2.2 2.6 5 2.6s5-1.1 5-2.6V14"/><ellipse cx="18" cy="14" rx="5" ry="2.5"/><path d="M13 14v5c0 1.5 2.2 2.5 5 2.5s5-1 5-2.5v-5"/></svg></span><span class="fa-batch-kpi-label">Net balance</span></dt><dd id="kNet" class="strategy-performance-value positive">—</dd><small class="fa-batch-kpi-caption">GH₵100 fixed stake · settled</small></div>
+    <div class="strategy-performance-row fa-batch-kpi-card"><dt><span class="fa-batch-kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="m12 12 7-7M16 5h3v3"/></svg></span><span class="fa-batch-kpi-label">Hit rate</span></dt><dd id="kHit" class="strategy-performance-value">—</dd><small class="fa-batch-kpi-caption">Wins ÷ settled matches</small></div>
+   </dl>
+   <footer class="strategy-performance-note">Settled outcomes only; upcoming matches are excluded.</footer>
+  </section>
+<section class="panel strategy-graph-panel" id="strategyPerformanceGraph" aria-labelledby="strategyGraphTitle">
+  <div class="strategy-graph-heading">
+    <div class="strategy-graph-title"><span class="strategy-graph-icon" aria-hidden="true"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" fill="none" focusable="false"><path d="M3.5 20.5V4m0 16.5h17M7 16l4.4-4.9 3.5 2.8L20 7"/><path d="M16 7h4v4"/></svg></span><div><h2 id="strategyGraphTitle">Strategy Performance Trend</h2><p id="strategyGraphSubtitle">Cumulative net balance across all strategy matches · settled results only affect profit or loss.</p></div></div>
+    <div class="strategy-graph-periods" role="group" aria-label="Graph time period">
+      <button class="strategy-period-btn" type="button" data-period="day" aria-pressed="false">Days</button>
+      <button class="strategy-period-btn active" type="button" data-period="month" aria-pressed="true">Months</button>
+      <button class="strategy-period-btn" type="button" data-period="year" aria-pressed="false">Years</button>
+    </div>
+  </div>
+  <div class="strategy-graph-layout">
+    <div class="strategy-chart-column"><div id="performanceChart" class="strategy-chart-plot" role="img" aria-label="Strategy cumulative net balance by month">Loading chart…</div><p class="strategy-graph-note" id="strategyGraphNote">The chart includes every matching record, independent of table filters and pagination.</p></div>
+    <aside class="strategy-graph-summary" aria-label="Additional performance metrics">
+      <h3>Additional performance metrics</h3>
+      <dl>
+        <div><dt>All matches (including upcoming)</dt><dd id="graphTotal">—</dd></div>
+        <div><dt>ROI</dt><dd id="graphRoi">—</dd></div>
+      </dl>
+    </aside>
+  </div>
+</section>
+</section>
+<section id="performanceReliability" aria-label="Performance and reliability"><p>Performance &amp; Reliability unavailable until verified records load.</p></section>
+</div>
+<div class="smd-grouped-workspace" id="strategyRiskWorkspace" data-smd-panel role="tabpanel" aria-labelledby="smd-tab-strategyDrawdownSection" hidden>
+<section class="strategy-analysis-bar" aria-label="Strategy analysis data scope" id="smdAnalysisScopeBar">
+ <div class="strategy-analysis-bar-copy"><strong>Individual strategy analysis</strong><span id="analysisPopulation">Analyzing this strategy’s Match Registry…</span></div>
+ <label class="strategy-analysis-scope-label" for="analysisScope">Analysis data scope
+  <select id="analysisScope" class="strategy-analysis-scope"><option value="filtered">Registry results · all pages</option><option value="page">Current visible page only</option></select>
+ </label>
+</section>
+<section class="panel strategy-insight-panel strategy-drawdown-panel" id="strategyDrawdownSection">
+ <header class="strategy-insight-header">
+  <div class="strategy-insight-heading"><span class="strategy-insight-icon drawdown-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M4 5 10 11l4-4 6 9"/><path d="M16 16h4v-4"/></svg></span><div><h2 id="strategyDrawdownTitle">Maximum Drawdown Analysis</h2><p>Worst peak-to-trough decline in this strategy’s chronological settled match results.</p></div></div>
+  <span class="strategy-insight-pill">PERSONAL ANALYSIS · NOT A RULE</span>
+ </header>
+ <div class="strategy-insight-body">
+  <p id="drawdownSample" class="strategy-analysis-sample" aria-live="polite">Loading strategy records…</p>
+  <div class="strategy-insight-grid drawdown-metrics">
+   <div class="strategy-insight-metric smd-kpi2" data-kpi2-tone="rose"><div class="smd-kpi2-heading"><span class="smd-kpi2-icon" aria-hidden="true"><svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M4 5v14h16"/><path d="m6 8 6 6 4-4 4 6"/><path d="M16 16h4v-4"/></svg></span><span class="smd-kpi2-label">Maximum drawdown</span></div><strong id="ddMaximum" class="insight-negative">—</strong><small id="ddUnits">—</small></div>
+   <div class="strategy-insight-metric smd-kpi2" data-kpi2-tone="amber"><div class="smd-kpi2-heading"><span class="smd-kpi2-icon" aria-hidden="true"><svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M3 19h18"/><path d="M4 11a8 8 0 0 1 16 0"/><path d="m12 11 5-4"/><circle cx="12" cy="11" r="1.2"/></svg></span><span class="smd-kpi2-label">Current drawdown</span></div><strong id="ddCurrent">—</strong><small>From highest cumulative balance</small></div>
+   <div class="strategy-insight-metric smd-kpi2" data-kpi2-tone="blue"><div class="smd-kpi2-heading"><span class="smd-kpi2-icon" aria-hidden="true"><svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M4 6h16M4 18h16"/><path d="M7 6v12m10-12v12"/><path d="m10 12 2-2 2 2-2 2-2-2Z"/></svg></span><span class="smd-kpi2-label">Peak → trough</span></div><strong id="ddRange" class="insight-range">—</strong><small id="ddDepthNote">Historical deepest decline</small></div>
+   <div class="strategy-insight-metric smd-kpi2" data-kpi2-tone="teal"><div class="smd-kpi2-heading"><span class="smd-kpi2-icon" aria-hidden="true"><svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M4 14a8 8 0 1 0 1.4-6.5"/><path d="M4 4v5h5"/><path d="m9 13 2 2 4-5"/></svg></span><span class="smd-kpi2-label">Recovery</span></div><strong id="ddRecovery">—</strong><small id="ddRecoveryNote">After deepest decline</small></div>
+  </div>
+  <div class="strategy-insight-chart-heading"><strong>Drawdown over settled matches</strong><span>GH₵100 fixed stake · oldest → newest</span></div>
+  <div class="strategy-drawdown-chart" id="drawdownChart" role="img" aria-label="Strategy drawdown over the selected settled matches">Loading drawdown…</div>
+  <p id="drawdownCaution" class="strategy-analysis-caution" hidden></p>
+  <p class="strategy-insight-footnote">Drawdown is measured from cumulative net profit starting at GH₵0, in GH₵ and GH₵100 stake units. It is not a percentage of your bankroll. Outcome filters can distort risk measurements.</p>
+
+ </div>
+</section>
+
+<section class="panel strategy-insight-panel strategy-walkforward-panel" id="strategyWalkForwardSection">
+ <header class="strategy-insight-header">
+  <div class="strategy-insight-heading"><span class="strategy-insight-icon forward-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M4 19h16M4 19V5M7 15l5-5 4 3 4-7"/><path d="M16 6h4v4"/></svg></span><div><h2 id="strategyWalkForwardTitle">Chronological Walk-Forward Evaluation</h2><p>Study this strategy’s performance over consecutive historical periods.</p></div></div>
+  <span class="strategy-insight-pill">PERSONAL ANALYSIS · NOT A RULE</span>
+ </header>
+ <div class="strategy-insight-body">
+  <div class="strategy-wfe-topline"><p id="walkSample" class="strategy-analysis-sample" aria-live="polite">Loading strategy records…</p><span class="strategy-wfe-status" id="walkStatus">Checking data</span></div>
+  <div id="walkInsufficient" class="strategy-wfe-insufficient" hidden>
+   <strong id="walkInsufficientTitle">Insufficient data</strong>
+   <p id="walkInsufficientDetail">At least 50 settled matches are needed for chronological evaluation.</p>
+   <div class="strategy-wfe-progress-track" aria-hidden="true"><div id="walkProgress" class="strategy-wfe-progress"></div></div>
+  </div>
+  <div id="walkResults" hidden>
+   <div class="strategy-insight-grid walkforward-metrics">
+    <div class="strategy-insight-metric smd-kpi2" data-kpi2-tone="blue"><div class="smd-kpi2-heading"><span class="smd-kpi2-icon" aria-hidden="true"><svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M3 20V4M3 20h18"/><path d="m6 16 5-5 3 3 6-7"/><path d="M16 7h4v4"/></svg></span><span class="smd-kpi2-label">Forward-period ROI</span></div><strong id="walkRoi">—</strong><small>On forward test blocks only</small></div>
+    <div class="strategy-insight-metric smd-kpi2" data-kpi2-tone="green"><div class="smd-kpi2-heading"><span class="smd-kpi2-icon" aria-hidden="true"><svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" focusable="false"><ellipse cx="8" cy="7" rx="5" ry="2.5"/><path d="M3 7v8c0 1.4 2.2 2.5 5 2.5 1.1 0 2.2-.2 3-.6M3 11c0 1.3 2.2 2.5 5 2.5"/><ellipse cx="17" cy="14" rx="5" ry="2.5"/><path d="M12 14v5c0 1.4 2.2 2.5 5 2.5s5-1.1 5-2.5v-5"/></svg></span><span class="smd-kpi2-label">Forward net result</span></div><strong id="walkNet">—</strong><small>GH₵100 stake per evaluated match</small></div>
+    <div class="strategy-insight-metric smd-kpi2" data-kpi2-tone="violet"><div class="smd-kpi2-heading"><span class="smd-kpi2-icon" aria-hidden="true"><svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M8 4h8v7a4 4 0 0 1-8 0V4Z"/><path d="M8 6H5v2c0 2 1.3 3.3 3 4m8-6h3v2c0 2-1.3 3.3-3 4"/><path d="M12 15v5M8 20h8"/></svg></span><span class="smd-kpi2-label">Profitable periods</span></div><strong id="walkProfitable">—</strong><small>Positive-return test blocks</small></div>
+    <div class="strategy-insight-metric smd-kpi2" data-kpi2-tone="amber"><div class="smd-kpi2-heading"><span class="smd-kpi2-icon" aria-hidden="true"><svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M7 2v5M17 2v5M3 10h18"/><path d="m8 15 2.5 2.5 5-5"/></svg></span><span class="smd-kpi2-label">Forward evaluated</span></div><strong id="walkTestCount">—</strong><small id="walkBaseline">—</small></div>
+   </div>
+   <div class="strategy-insight-chart-heading"><strong>Forward-period returns</strong><span>5 sequential blocks</span></div>
+   <div id="walkFoldChart" class="strategy-wfe-fold-chart" role="img" aria-label="ROI for five chronological test blocks"></div>
+   <div class="strategy-wfe-table-wrap"><table class="strategy-wfe-table" aria-label="Walk-forward period details"><thead><tr><th>Period</th><th>Historical baseline</th><th>Test matches</th><th>Date range</th><th>Wins / Losses</th><th>Net</th><th>ROI</th></tr></thead><tbody id="walkFoldRows"></tbody></table></div>
+   <p id="walkCompare" class="strategy-wfe-compare"></p>
+  </div>
+  <p id="walkCaution" class="strategy-analysis-caution" hidden></p>
+  <p class="strategy-insight-footnote"><strong>Method note:</strong> This is a retrospective, fixed-rule chronological evaluation—not verified out-of-sample walk-forward testing. Because this strategy may have been discovered from the full historical dataset, these periods are not independent validation. The initial historical portion is a reference baseline, not a retrained model. The evaluation never affects qualifications or lifecycle decisions.</p>
+ </div>
+</section>
+</div>
+<section class="panel strategy-match-panel" id="strategyMatchRegistry" data-smd-panel role="tabpanel" aria-labelledby="smd-tab-strategyMatchRegistry" hidden>
+  <div class="strategy-match-heading"><div><h2 id="ruleTitle">Matches for this strategy</h2><p id="ruleDesc">Filtered by source sheet, trigger market and exact trigger odds.</p></div><span class="strategy-match-count" id="count">Loading…</span></div>
+  <div class="fa-approved-filter-panel fa-filter-smd"><h3 class="fa-filter-heading"><span class="fa-filter-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M5 20v-5m7 5V9m7 11V4"/></svg></span><span>Strategy Match Details</span></h3><div class="filters strategy-match-filters fa-filter-grid"><div class="fa-filter-field fa-filter-wide"><div class="fa-filter-control"><span class="fa-filter-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></span><input class="field search" aria-label="Search matches" id="search" type="search" placeholder="Search teams, league, date…"></div></div><div class="fa-filter-field"><div class="fa-filter-control"><span class="fa-filter-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg></span><select class="field" aria-label="Outcome" id="resultFilter"><option value="all">All outcomes</option><option value="win">Wins</option><option value="loss">Losses</option><option value="upcoming">Upcoming</option></select></div></div><div class="fa-filter-field"><div class="fa-filter-control"><span class="fa-filter-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M7 20V4m-4 4 4-4 4 4M17 4v16m-4-4 4 4 4-4"/></svg></span><select class="field" aria-label="Sort matches" id="sort"><option value="new">Newest first</option><option value="old">Oldest first</option></select></div></div></div></div>
+  <div class="table-wrap strategy-match-table-wrap"><table class="strategy-match-table fa-rc-registry"><thead><tr><th>Date / League</th><th>Fixture / Score</th><th>Prediction</th><th>Trigger Odds</th><th>Prediction Odds</th><th>Result</th><th>Running Balance</th></tr></thead><tbody id="rows"><tr><td colspan="7" class="empty">Loading verified match data…</td></tr></tbody></table></div>
+  <footer class="strategy-match-footer" aria-label="Match registry pagination">
+    <div class="strategy-page-count" id="footer" aria-live="polite">Connecting to match database…</div>
+    <div class="strategy-pagination-controls"><label for="strategyPageSize">Rows per page</label><select id="strategyPageSize" class="strategy-page-size" aria-label="Matches per page"><option value="10" selected>10</option><option value="25">25</option><option value="50">50</option></select><nav id="strategyPageButtons" class="strategy-page-buttons" aria-label="Match list pages"></nav></div>
+    <p class="strategy-page-note">Running balance is calculated from oldest to newest across all matches—not just the visible page.</p>
+  </footer>
+ </section>
+<section class="panel" id="strategyLifecycleHistory" data-smd-panel role="tabpanel" aria-labelledby="smd-tab-strategyLifecycleHistory" hidden>
+<div class="strategy-match-heading"><div><h2>Strategy Lifecycle History</h2><p>Qualification history and recorded Manager transitions.</p></div></div>
+<p class="lh-note">Historical events are reconstructed under current rules. Official registration and promotion records are retained internally. Post-lifecycle performance uses the latest historical transition.</p><p id="lhStatus" class="lh-note" role="status">Loading lifecycle history...</p><div id="lhHistorical" class="lh-events"></div><h3>Lifecycle timeline</h3><div id="lhEvents" class="lh-events"></div><h3>Post-Lifecycle Performance</h3><div id="lhPost" class="lh-events"></div></section>
+</main></div>
+<dialog id="faSmdInspector" class="fa-smd-inspector" aria-labelledby="faSmdInspectorTitle"><h3 id="faSmdInspectorTitle">Match details</h3><dl id="faSmdInspectorFields"></dl><form method="dialog"><button type="submit">Close</button></form></dialog>
+<script src="./match-utils.js"></script>
+<script>
+(()=>{
+ const params=new URLSearchParams(location.search);
+ const fromCandidate=params.get('origin')==='candidate';
+ document.querySelector('.strategy-back')?.addEventListener('click',event=>{
+   if(event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+   const nav=window.navigation;
+   if(!nav?.currentEntry||!nav.traverseTo||!document.referrer)return;
+   const previous=new URL(document.referrer);
+   if(previous.origin!==location.origin||previous.pathname!=='/strategies')return;
+   const entries=nav.entries();
+   let i=nav.currentEntry.index-1;
+   // Skip only this strategy's Details tab entries, preserving direct and new-tab links.
+   for(;i>=0;i--){
+     if(!entries[i]?.url)return;
+     const url=new URL(entries[i].url);
+     if(url.origin!==location.origin)return;
+     if(url.pathname===location.pathname&&url.search===location.search)continue;
+     if(url.pathname!==previous.pathname||url.search!==previous.search)return;
+     if(fromCandidate!==(url.hash==='#candidateRegister'||url.hash==='#emergingStrategyLab'))return;
+     const fallback=event.currentTarget.href;
+     event.preventDefault();
+     nav.traverseTo(entries[i].key).committed.catch(()=>location.assign(fallback));
+     return;
+   }
+ });
+ if(fromCandidate){const back=document.querySelector('.strategy-back');if(back){const context=new URLSearchParams();
+  for(const key of ['candidateSheet','candidateView','candidateSort','candidatePageSize','candidatePage']){
+   if(params.has(key))context.set(key,params.get(key));
+  }
+  const query=context.toString();
+  back.href='/strategies'+(query?'?'+query:'')+'#candidateRegister';back.textContent='← Back to Candidate Register';back.setAttribute('aria-label','Back to Candidate Register');}}
+ const rule={id:params.get('id')||'',name:params.get('name')||'Strategy matches',sheet:Number(params.get('sheet')),market:params.get('market')||'',odds:Number(params.get('odds')),selection:params.get('selection')||''};
+ const $=id=>document.getElementById(id);
+ const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+ const money=value=>'GH₵'+Number(value).toLocaleString('en-GH',{minimumFractionDigits:2,maximumFractionDigits:2});
+ const fmtDate=value=>{let s=String(value||''),m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return `${m[3].padStart(2,'0')} ${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m[2]-1]} ${m[1]}`;m=s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})$/);if(m){let y=+m[3];if(y<100)y+=2000;return `${m[1].padStart(2,'0')} ${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m[2]-1]} ${y}`}return s||'—'};
+ const dateKey=match=>{let s=String(match.date||''),m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return new Date(+m[1],+m[2]-1,+m[3]).getTime();m=s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})$/);if(m){let y=+m[3];if(y<100)y+=2000;return new Date(y,+m[2]-1,+m[1]).getTime()}return 0};
+ const triggerKey=rule.market==='Home'?'homeOdds':rule.market==='Draw'?'drawOdds':'awayOdds',pickKey=rule.selection==='Home Win'?'homeOdds':rule.selection==='Draw'?'drawOdds':'awayOdds';
+ $('title').textContent=rule.name;$('subtitle').textContent=`Sheet ${rule.sheet} · ${rule.market} trigger @ ${rule.odds} · predicts ${rule.selection}`;$('ruleTitle').textContent=rule.name;$('ruleDesc').textContent=`Exact rule: Sheet ${rule.sheet} · ${rule.market} odds ${rule.odds} · selection ${rule.selection}`;
+ $('ruleSheetMeta').textContent=`Sheet ${rule.sheet}`;$('ruleTriggerMeta').textContent=`${rule.market} odds = ${Number.isFinite(rule.odds)?rule.odds.toFixed(2):'—'}`;$('ruleSelectionMeta').textContent=rule.selection||'—';
+ $('strategyLifecycle').querySelector('b').textContent='Checking Manager status';
+ let all=[];
+ let currentPage=1;
+ let graphPeriod='month';
+ let graphTimeline=[];
+ let graphStats={total:0,wins:0,losses:0,net:0,settled:0};
+ const settledResult=result=>['Home Win','Draw','Away Win'].includes(result);
+ const signedMoney=value=>(value>=0?'+':'−')+money(Math.abs(value));
+ function renderGraph(){
+  const totals=graphStats;
+  $('graphTotal').textContent=totals.total.toLocaleString();
+  $('graphRoi').textContent=(totals.settled?totals.net/(totals.settled*100)*100:0).toFixed(2)+'%';
+  $('graphRoi').classList.toggle('positive',totals.net>=0);
+  $('graphRoi').classList.toggle('negative',totals.net<0);
+  const namedPeriod={day:'day',month:'month',year:'year'}[graphPeriod];
+  const groups=[];
+  for(const item of graphTimeline){
+   const time=dateKey(item.match),valid=Number.isFinite(time)&&time>0,date=valid?new Date(time):null;
+   const year=date?.getFullYear(),month=date?.getMonth()+1,day=date?.getDate();
+   const key=!valid?'undated':namedPeriod==='year'?`${year}`:namedPeriod==='month'?`${year}-${String(month).padStart(2,'0')}`:`${year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+   const label=!valid?'Undated':namedPeriod==='year'?`${year}`:namedPeriod==='month'?date.toLocaleDateString('en-GB',{month:'short',year:'numeric'}):date.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'2-digit'});
+   let group=groups[groups.length-1];
+   if(!group||group.key!==key){group={key,label,matches:0,settled:0,balance:item.balance};groups.push(group)}
+   group.matches++;
+   if(settledResult(item.match.result))group.settled++;
+   group.balance=item.balance;
+  }
+  $('strategyGraphNote').textContent=`${totals.total.toLocaleString()} matching records shown in the graph (${totals.settled.toLocaleString()} settled). ${graphPeriod==='day'?'Daily':graphPeriod==='month'?'Monthly':'Yearly'} points represent periods with match activity; upcoming fixtures do not change the balance.`;
+  const root=$('performanceChart');
+  root.setAttribute('aria-label',`Cumulative net balance by ${graphPeriod}: ${groups.length} time periods, ending at ${signedMoney(totals.net)}`);
+  if(!groups.length){root.innerHTML='<div class="strategy-chart-empty">No matching records available to graph.</div>';return}
+  const mobileGraph=window.innerWidth<=700;
+  const W=mobileGraph?430:940,H=mobileGraph?260:282,left=mobileGraph?55:73,right=mobileGraph?13:30,top=20,bottom=mobileGraph?49:46,innerW=W-left-right,innerH=H-top-bottom;
+  const amounts=groups.map(group=>group.balance);
+  const minVal=Math.min(0,...amounts),maxVal=Math.max(0,...amounts);
+  const spread=Math.max(maxVal-minVal,100);
+  const rawStep=spread/4,power=Math.pow(10,Math.floor(Math.log10(rawStep))),scale=rawStep/power;
+  const step=(scale<=1?1:scale<=2?2:scale<=5?5:10)*power;
+  let yMin=Math.floor(minVal/step)*step,yMax=Math.ceil(maxVal/step)*step;
+  if(yMin===yMax){yMin-=step;yMax+=step}
+  const x=i=>groups.length===1?left+innerW/2:left+i*innerW/(groups.length-1);
+  const y=value=>top+(yMax-value)/(yMax-yMin)*innerH;
+  const yZero=y(0);
+  const points=groups.map((group,index)=>({x:x(index),y:y(group.balance),...group}));
+  const curve=points.map((point,i)=>`${i?'L':'M'}${point.x.toFixed(2)} ${point.y.toFixed(2)}`).join(' ');
+  const area=`${curve} L${points[points.length-1].x.toFixed(2)} ${yZero.toFixed(2)} L${points[0].x.toFixed(2)} ${yZero.toFixed(2)} Z`;
+  let svg=`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="presentation" preserveAspectRatio="xMidYMid meet"><defs><linearGradient id="strategyGraphArea" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="var(--fa9v9-chartStroke)" stop-opacity=".28"/><stop offset="100%" stop-color="var(--fa9v9-chartStroke)" stop-opacity=".03"/></linearGradient></defs>`;
+  const tickCount=Math.round((yMax-yMin)/step);
+  for(let i=0;i<=tickCount;i++){
+   const value=yMin+i*step,yy=y(value);
+   svg+=`<line x1="${left}" y1="${yy.toFixed(2)}" x2="${W-right}" y2="${yy.toFixed(2)}" stroke="${Math.abs(value)<.0001?'var(--fa9v9-chartZero)':'var(--fa9v9-chartGrid)'}" stroke-width="${Math.abs(value)<.0001?1.4:1}"/>`;
+   svg+=`<text x="${left-12}" y="${(yy+3).toFixed(2)}" text-anchor="end" fill="${value<0?'var(--fa9v9-chartLoss)':'var(--fa9v9-chartText)'}" font-size="10" font-weight="650">${Math.round(value).toLocaleString('en-GH')}</text>`;
+  }
+  const maxLabels=groups.length<=7?groups.length:(mobileGraph?3:7);
+  const xIndexes=new Set(Array.from({length:maxLabels},(_,i)=>Math.round(i*(groups.length-1)/Math.max(1,maxLabels-1))));
+  points.forEach((point,index)=>{if(xIndexes.has(index))svg+=`<text x="${point.x.toFixed(2)}" y="${H-18}" fill="var(--fa9v9-chartText)" font-size="10" text-anchor="middle">${esc(point.label)}</text>`});
+  svg+=`<text transform="translate(17 ${top+innerH/2}) rotate(-90)" text-anchor="middle" fill="var(--fa9v9-chartText)" font-size="11" font-weight="750">Net balance (GH₵)</text>`;
+  svg+=`<path d="${area}" fill="url(#strategyGraphArea)"/><path d="${curve}" fill="none" stroke="var(--fa9v9-chartStroke)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
+  points.forEach(point=>{svg+=`<circle cx="${point.x.toFixed(2)}" cy="${point.y.toFixed(2)}" r="${points.length>45?2.5:3.6}" fill="${point.balance<0?'var(--fa9v9-chartLoss)':'var(--fa9v9-chartStroke)'}" stroke="#fff" stroke-width="1.4"><title>${esc(point.label)} · ${point.matches} match${point.matches===1?'':'es'} (${point.settled} settled) · ${signedMoney(point.balance)}</title></circle>`});
+  const end=points[points.length-1],endLabel=signedMoney(end.balance);
+  const labelWidth=Math.min(158,Math.max(95,endLabel.length*7.2+14));
+  const labelX=Math.max(left,Math.min(W-right-labelWidth,end.x-labelWidth/2));
+  const labelY=Math.max(2,end.y-36);
+  svg+=`<rect x="${labelX.toFixed(2)}" y="${labelY.toFixed(2)}" width="${labelWidth.toFixed(2)}" height="25" rx="6" fill="${end.balance<0?'var(--fa9v9-chartLossBadge)':'var(--fa9v9-chartBadge)'}"/><text x="${(labelX+labelWidth/2).toFixed(2)}" y="${(labelY+16).toFixed(2)}" text-anchor="middle" font-size="11" font-weight="800" fill="var(--fa9v9-chartBadgeText)">${endLabel}</text></svg>`;
+  root.innerHTML=svg;
+ }
+ function renderPagination(filtered,total){
+  const size=Number($('strategyPageSize').value)||10,pages=Math.max(1,Math.ceil(filtered/size));
+  currentPage=Math.min(Math.max(1,currentPage),pages);
+  const first=filtered?(currentPage-1)*size+1:0,last=Math.min(filtered,currentPage*size);
+  $('footer').textContent=`Showing ${first.toLocaleString()}–${last.toLocaleString()} of ${filtered.toLocaleString()} ${filtered===total?'matches':'filtered matches'}${filtered===total?'':` (${total.toLocaleString()} total)`}`;
+  let pageButtons='';
+  const button=(label,page,disabled=false,active=false,aria='')=>`<button type="button" data-page="${page}" class="strategy-page-btn${active?' current':''}" ${disabled?'disabled':''} ${active?'aria-current="page"':''} aria-label="${aria||label}">${label}</button>`;
+  pageButtons+=button('«',1,currentPage===1,false,'First page')+button('‹',currentPage-1,currentPage===1,false,'Previous page');
+  const min=Math.max(1,Math.min(currentPage-2,pages-4)),max=Math.min(pages,min+4);
+  for(let n=min;n<=max;n++)pageButtons+=button(String(n),n,false,n===currentPage,`Page ${n}`);
+  pageButtons+=button('›',currentPage+1,currentPage===pages,false,'Next page')+button('»',pages,currentPage===pages,false,'Last page');
+  $('strategyPageButtons').innerHTML=pageButtons;
+ }
+  // Strategy-only, registry-scoped personal analysis. Nothing here writes qualification or lifecycle state.
+  const analysisDate=match=>dateKey(match)>0?dateKey(match):NaN;
+  const kickoffMinutes=match=>{const value=String(match.kickoffTime||'').trim();const found=value.match(/^(\d{1,2}):(\d{2})/);return found&&+found[1]<24&&+found[2]<60?+found[1]*60+ +found[2]:null};
+  const chronological=records=>records.map((match,index)=>({match,index,time:analysisDate(match),kickoff:kickoffMinutes(match)})).sort((a,b)=>(a.time-b.time)||(a.kickoff===null?1:0)-(b.kickoff===null?1:0)||(a.kickoff??0)-(b.kickoff??0)||String(a.match.id||'').localeCompare(String(b.match.id||''))||a.index-b.index);
+  function analysisLedger(records){
+   const settled=records.filter(match=>settledResult(match.result));
+   const invalidDates=settled.filter(match=>!Number.isFinite(analysisDate(match)));
+   const invalidWinOdds=settled.filter(match=>match.result===rule.selection&&!(Number(match[pickKey])>1&&Number.isFinite(Number(match[pickKey]))));
+   const sorted=invalidDates.length?[]:chronological(settled);
+   let balance=0;
+   const ledger=sorted.map(({match})=>{
+    const won=match.result===rule.selection;
+    const pnl=won?(Number(match[pickKey])-1)*100:-100;
+    balance+=pnl;
+    return {match,pnl,balance,won};
+   });
+   // Without a valid settlement price or chronological date, do not report false precision.
+   return {ledger,settledCount:settled.length,recordCount:records.length,invalidDates:invalidDates.length,invalidWinOdds:invalidWinOdds.length,valid:!invalidDates.length&&!invalidWinOdds.length};
+  }
+  function setInsightTone(el,value){el.classList.toggle('insight-positive',value>0);el.classList.toggle('insight-negative',value<0);}
+  const roiLabel=value=>(value>0?'+':'')+value.toFixed(2)+'%';
+  const signedProfit=value=>(value>=0?'+':'−')+money(Math.abs(value));
+  const analysisScopeLabel=()=>($('analysisScope').value==='page'?'current visible registry page':'filtered registry results across all pages');
+  function renderDrawdown(source){
+   $('drawdownSample').textContent=`${source.settledCount.toLocaleString()} settled matches from ${source.recordCount.toLocaleString()} ${analysisScopeLabel()}.`;
+   const caution=$('drawdownCaution');caution.hidden=true;caution.textContent='';
+   const ids=['ddMaximum','ddCurrent','ddRange','ddRecovery','ddUnits','ddDepthNote','ddRecoveryNote'];
+   if(!source.valid||!source.settledCount){
+    ids.forEach(id=>$(id).textContent='—');
+    $('drawdownChart').innerHTML='<div class="strategy-insight-empty">'+(source.settledCount?'Cannot calculate reliable drawdown with incomplete dates or winning odds.':'No settled matches in the selected registry results.')+'</div>';
+    if(!source.valid){caution.textContent=`Cannot calculate: ${source.invalidDates} settled matches lack valid dates; ${source.invalidWinOdds} winning matches lack valid selection odds.`;caution.hidden=false;}
+    return;
+   }
+   let peak=0,peakIndex=-1,maxDD=0,troughIndex=-1,deepPeakIndex=-1,deepPeak=0;
+   const chart=[];
+   source.ledger.forEach((item,index)=>{
+    if(item.balance>peak){peak=item.balance;peakIndex=index;}
+    const dd=Math.max(0,peak-item.balance);
+    if(dd>maxDD+1e-8){maxDD=dd;troughIndex=index;deepPeakIndex=peakIndex;deepPeak=peak;}
+    chart.push(dd);
+   });
+   const ending=source.ledger[source.ledger.length-1].balance;
+   const currentDD=Math.max(0,peak-ending);
+   $('ddMaximum').textContent=money(maxDD);
+   $('ddUnits').textContent=(maxDD/100).toFixed(2)+' fixed-stake units (GH₵100 each)';
+   $('ddCurrent').textContent=money(currentDD);
+   $('ddRange').textContent=maxDD>0?`${deepPeakIndex<0?'Start':fmtDate(source.ledger[deepPeakIndex].match.date)} → ${fmtDate(source.ledger[troughIndex].match.date)}`:'No decline';
+   $('ddDepthNote').textContent=maxDD>0?`Peak ${money(deepPeak)} · trough ${signedProfit(deepPeak-maxDD)}`:'No peak-to-trough loss observed';
+   const recoveryIndex=maxDD>0?source.ledger.findIndex((item,index)=>index>troughIndex&&item.balance>=deepPeak-1e-8):-1;
+   $('ddRecovery').textContent=maxDD===0?'Not needed':recoveryIndex<0?'Not recovered':'Recovered';
+   $('ddRecoveryNote').textContent=recoveryIndex>=0?`${recoveryIndex-troughIndex} settled bets after trough · ${fmtDate(source.ledger[recoveryIndex].match.date)}`:maxDD>0?'Historical peak not yet regained':'No historical drawdown';
+   const mobileChart=window.innerWidth<=700;
+   const W=mobileChart?420:920,H=190,l=mobileChart?48:64,r=15,t=19,b=37,iw=W-l-r,ih=H-t-b;
+   const span=Math.max(maxDD,100),xs=i=>l+(chart.length===1?iw/2:i*iw/(chart.length-1)),ys=d=>t+d/span*ih;
+   const line=chart.map((d,i)=>`${i?'L':'M'}${xs(i).toFixed(2)},${ys(d).toFixed(2)}`).join(' ');
+   const path=chart.length===1?`M${l},${ys(chart[0])} L${W-r},${ys(chart[0])}`:line;
+   const fill=chart.length===1?'':`<path d="${line} L${xs(chart.length-1)},${t} L${xs(0)},${t} Z" fill="url(#ddFill)"/>`;
+   const mids=[0,span/2,span];
+   let svg=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" role="presentation"><defs><linearGradient id="ddFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--fa9v9-chartLoss)" stop-opacity=".06"/><stop offset="100%" stop-color="var(--fa9v9-chartLoss)" stop-opacity=".30"/></linearGradient></defs>`;
+   mids.forEach(d=>{svg+=`<line x1="${l}" y1="${ys(d)}" x2="${W-r}" y2="${ys(d)}" stroke="var(--fa9v9-chartGrid)"/><text x="${l-10}" y="${ys(d)+3}" text-anchor="end" fill="var(--fa9v9-chartText)" font-size="10">${(d===0?'0':'−'+Math.round(d).toLocaleString('en-GH'))}</text>`});
+   const minDate=fmtDate(source.ledger[0].match.date),maxDate=fmtDate(source.ledger[source.ledger.length-1].match.date);
+   svg+=fill+`<path d="${path}" stroke="var(--fa9v9-chartLoss)" stroke-width="2.5" stroke-linejoin="round" fill="none"/><text x="${l}" y="${H-13}" fill="var(--fa9v9-chartText)" font-size="10">${esc(minDate)}</text><text x="${W-r}" y="${H-13}" text-anchor="end" fill="var(--fa9v9-chartText)" font-size="10">${esc(maxDate)}</text></svg>`;
+   $('drawdownChart').innerHTML=svg;
+   $('drawdownChart').setAttribute('aria-label',`Maximum drawdown ${money(maxDD)} across ${chart.length} settled matches`);
+   if($('resultFilter').value!=='all'){
+    caution.textContent='Outcome filter is active. The drawdown shown is for this selected outcome subset only; it is not the full strategy drawdown.';caution.hidden=false;
+   }
+  }
+  function renderWalkForward(source){
+   const n=source.settledCount,minimum=50;
+   $('walkSample').textContent=`${n.toLocaleString()} settled matches from ${source.recordCount.toLocaleString()} ${analysisScopeLabel()}. Minimum ${minimum}.`;
+   const eligible=n>=minimum&&source.valid;
+   $('walkInsufficient').hidden=eligible;
+   $('walkResults').hidden=!eligible;
+   const caution=$('walkCaution');caution.hidden=true;caution.textContent='';
+   if(!eligible){
+    $('walkStatus').textContent=n<minimum?'INSUFFICIENT DATA':'DATA QUALITY ISSUE';
+    $('walkStatus').className='strategy-wfe-status pending';
+    $('walkInsufficientTitle').textContent=n<minimum?'Chronological evaluation unavailable':'Chronological evaluation cannot be calculated';
+    $('walkInsufficientDetail').textContent=n<minimum?`${minimum-n} more settled matches needed. At least ${minimum} matches are required in the selected analysis scope.`:`${source.invalidDates} missing dates and ${source.invalidWinOdds} invalid winning odds prevent reliable chronological analysis.`;
+    $('walkProgress').style.width=Math.min(100,n/minimum*100).toFixed(1)+'%';
+    return;
+   }
+   $('walkStatus').textContent='RETROSPECTIVE · NOT VERIFIED OOS';
+   $('walkStatus').className='strategy-wfe-status';
+   const ledger=source.ledger,referenceCount=Math.floor(n/2),testCount=n-referenceCount,blockSize=Math.floor(testCount/5),extra=testCount%5;
+   const reference=ledger.slice(0,referenceCount),referenceNet=reference.reduce((total,item)=>total+item.pnl,0),referenceRoi=referenceNet/(referenceCount*100)*100;
+   let cursor=referenceCount,profitable=0,totalNet=0,folds=[];
+   for(let f=0;f<5;f++){
+    const size=blockSize+(f<extra?1:0),test=ledger.slice(cursor,cursor+size),net=test.reduce((total,item)=>total+item.pnl,0),wins=test.filter(item=>item.won).length;
+    const roi=net/(size*100)*100;
+    folds.push({number:f+1,baseline:cursor,test,size,net,roi,wins,losses:size-wins,from:test[0].match.date,to:test[test.length-1].match.date});
+    if(net>0)profitable++;
+    totalNet+=net;cursor+=size;
+   }
+   const testRoi=totalNet/(testCount*100)*100;
+   $('walkRoi').textContent=roiLabel(testRoi);setInsightTone($('walkRoi'),testRoi);
+   $('walkNet').textContent=signedProfit(totalNet);setInsightTone($('walkNet'),totalNet);
+   $('walkProfitable').textContent=`${profitable} / 5`;
+   $('walkTestCount').textContent=testCount.toLocaleString();
+   $('walkBaseline').textContent=`First ${referenceCount.toLocaleString()} matches used as reference baseline`;
+   $('walkFoldRows').innerHTML=folds.map(f=>`<tr><td><span class="strategy-fold-chip">${f.number}</span></td><td>${f.baseline.toLocaleString()}</td><td>${f.size.toLocaleString()}</td><td>${esc(fmtDate(f.from))} – ${esc(fmtDate(f.to))}</td><td><span class="smd-fold-record"><b class="${f.wins>0?'insight-positive':''}">${f.wins}</b> / <b class="${f.losses>0?'insight-negative':''}">${f.losses}</b></span></td><td class="${f.net>0?'insight-positive':f.net<0?'insight-negative':''}">${signedProfit(f.net)}</td><td class="${f.roi>0?'insight-positive':f.roi<0?'insight-negative':''}">${roiLabel(f.roi)}</td></tr>`).join('');
+   const maxAbs=Math.max(...folds.map(f=>Math.abs(f.roi)),1);
+   $('walkFoldChart').innerHTML=folds.map(f=>{const positive=f.roi>=0;width=Math.max(1,Math.abs(f.roi)/maxAbs*47);return `<div class="strategy-fold-bar"><span>Period ${f.number}</span><div class="strategy-fold-track"><span class="strategy-fold-center"></span><span class="strategy-fold-fill ${positive?'gain':'decline'}" style="width:${width.toFixed(2)}%;${positive?'left:50%':'right:50%'}"></span></div><strong class="${positive?'insight-positive':'insight-negative'}">${roiLabel(f.roi)}</strong></div>`}).join('');
+   $('walkFoldChart').setAttribute('aria-label',`Five chronological test periods with ${profitable} profitable periods and combined ROI ${roiLabel(testRoi)}`);
+   const difference=testRoi-referenceRoi;
+   $('walkCompare').innerHTML=`Initial historical reference ROI: <b>${roiLabel(referenceRoi)}</b> (${referenceCount} matches). Forward-period ROI: <b class="${testRoi>=0?'insight-positive':'insight-negative'}">${roiLabel(testRoi)}</b> (${testCount} matches). Difference: <b class="${difference>=0?'insight-positive':'insight-negative'}">${difference>0?'+':''}${difference.toFixed(2)} percentage points</b>.`;
+   if($('resultFilter').value!=='all'){
+    caution.textContent='Outcome filter is active. Forward-period returns represent only the filtered outcome subset; do not interpret these as the full strategy’s forward performance.';caution.hidden=false;
+   }
+  }
+  function renderStrategyAnalysis(records){
+   const source=analysisLedger(records);
+   $('analysisPopulation').textContent=`Only ${rule.name} · ${source.recordCount.toLocaleString()} matching registry records in selected scope; ${source.settledCount.toLocaleString()} settled.`;
+   renderDrawdown(source);
+   renderWalkForward(source);
+  }
+ function render(){
+  const hits=all.filter(match=>Number(match.sheet??match.sourceSheet)===rule.sheet&&Number(match[triggerKey])===rule.odds);
+  const ordered=[...hits].sort((a,b)=>dateKey(a)-dateKey(b));let balance=0;const balances=new Map(),timeline=[];
+  ordered.forEach(match=>{if(['Home Win','Draw','Away Win'].includes(match.result)){if(match.result===rule.selection){const odd=Number(match[pickKey]);if(Number.isFinite(odd)&&odd>1)balance+=(odd-1)*100}else balance-=100}balances.set(match.id,balance);timeline.push({match,balance})});
+  let wins=0,losses=0,net=0;
+  hits.forEach(match=>{if(!['Home Win','Draw','Away Win'].includes(match.result))return;if(match.result===rule.selection){wins++;const odd=Number(match[pickKey]);if(Number.isFinite(odd)&&odd>1)net+=(odd-1)*100}else{losses++;net-=100}});
+  const settled=wins+losses;$('kMatches').textContent=settled.toLocaleString();$('kWins').textContent=wins.toLocaleString();$('kLosses').textContent=losses.toLocaleString();$('kNet').textContent=(net>=0?'+':'−')+money(Math.abs(net));$('kNet').classList.toggle('positive',net>=0);$('kNet').classList.toggle('negative',net<0);$('kHit').textContent=(settled?wins/settled*100:0).toFixed(2)+'%';
+  const reliabilitySource=analysisLedger(hits);
+  FAPerformance.render($('performanceReliability'),FAPerformance.calculate(reliabilitySource.ledger.map(x=>({id:x.match.id,date:x.match.date,pnl:x.pnl})),{valid:reliabilitySource.valid,settledCount:reliabilitySource.settledCount}),{scope:'Full strategy retrospective current-rule research; registry filters do not apply',bars:true});
+  graphTimeline=timeline;graphStats={total:hits.length,wins,losses,net,settled};renderGraph();
+  const query=$('search').value.toLowerCase(),filter=$('resultFilter').value,sort=$('sort').value;
+  const shown=hits.filter(match=>{const result=!['Home Win','Draw','Away Win'].includes(match.result)?'upcoming':match.result===rule.selection?'win':'loss';return(!query||[match.home,match.away,match.league,match.date].join(' ').toLowerCase().includes(query))&&(filter==='all'||filter===result)}).sort((a,b)=>(sort==='new'?-1:1)*(dateKey(a)-dateKey(b)));
+  $('count').textContent=`${hits.length.toLocaleString()} matches`;
+  renderPagination(shown.length,hits.length);
+  const size=Number($('strategyPageSize').value)||10;
+  const visible=shown.slice((currentPage-1)*size,currentPage*size);
+  if(!visible.length){$('rows').innerHTML='<tr><td colspan="7" class="empty">No matches for the selected filters.</td></tr>'}else{
+    $('rows').innerHTML=visible.map((match,index)=>{
+     const settledMatch=['Home Win','Draw','Away Win'].includes(match.result),win=settledMatch&&match.result===rule.selection,result=settledMatch?(win?'WIN':'LOSS'):'UPCOMING',score=match.score||((match.homeScore!=null&&match.awayScore!=null)?String(match.homeScore)+' - '+String(match.awayScore):'—'),currentBalance=balances.get(match.id)??0,predictionOdds=Number(match[pickKey]);
+     const m={...match,score,league:match.league||'Sheet '+rule.sheet},trigger=Number.isFinite(rule.odds)?rule.odds.toFixed(2):'—',odds=Number.isFinite(predictionOdds)&&predictionOdds>1?predictionOdds.toFixed(2):'—',balance=money(currentBalance);
+     const predictionHtml='<span class="prediction-pill '+(rule.selection==='Home Win'?'outcome-home':rule.selection==='Draw'?'outcome-draw':rule.selection==='Away Win'?'outcome-away':'')+'">'+esc(rule.selection)+'</span>',resultHtml='<span class="tag '+(win?'win':settledMatch?'loss':'upcoming')+'">'+result+'</span>';
+     return '<tr><td class="fa-rc-date-cell">'+FARegistryCells.date(m,fmtDate(match.date),'S'+rule.sheet,true)+'</td><td class="fa-rc-fixture-cell">'+FARegistryCells.fixture(m)+'</td><td>'+predictionHtml+'</td><td>'+esc(trigger)+'</td><td>'+esc(odds)+'</td><td>'+resultHtml+'</td><td class="balance '+FARegistryCells.balanceClass(currentBalance)+'">'+esc(balance)+'</td><td class="fa-smd-card-cell" data-smd-index="'+index+'">'+FARegistryCells.strategyCard({match:m,date:fmtDate(match.date),sheets:'S'+rule.sheet,predictionHtml,resultHtml,triggerOdds:trigger,predictionOdds:odds,balance,balanceValue:currentBalance})+'</td></tr>';
+    }).join('');
+    FARegistryCells.hydrate($('rows'));
+    $('rows').querySelectorAll('.fa-smd-card .p2mc-action').forEach(button=>button.addEventListener('click',()=>{
+     const index=Number(button.closest('[data-smd-index]').dataset.smdIndex),m=visible[index],row=button.closest('tr');if(!m)return;
+     const dlg=$('faSmdInspector');
+     $('faSmdInspectorTitle').textContent=(m.home||'Home')+' vs '+(m.away||'Away');
+     const fields=[['Match ID',m.id],['Date',fmtDate(m.date)],['League',m.league||'Sheet '+rule.sheet],['Score',m.score||'—'],['Kick-off',FARegistryCells.kickoff(m.kickoffTime||m.time||m.kickoff_time)||'—'],['Strategy',rule.name],['Prediction',row.cells[2].textContent],['Trigger Odds',row.cells[3].textContent],['Prediction Odds',row.cells[4].textContent],['Result',row.cells[5].textContent],['Running Balance',row.cells[6].textContent]];
+     $('faSmdInspectorFields').innerHTML=fields.map(([label,value])=>'<div><dt>'+esc(label)+'</dt><dd>'+esc(value??'—')+'</dd></div>').join('');
+     dlg.showModal();
+    }));
+  }
+  renderStrategyAnalysis($('analysisScope').value==='page'?visible:shown);
+ }
+ ['search','resultFilter','sort'].forEach(id=>$(id).addEventListener(id==='search'?'input':'change',()=>{currentPage=1;render()}));
+  $('analysisScope').addEventListener('change',render);
+ $('strategyPageSize').addEventListener('change',()=>{currentPage=1;render()});
+ $('strategyPageButtons').addEventListener('click',event=>{const button=event.target.closest('button[data-page]');if(!button||button.disabled)return;currentPage=Number(button.dataset.page)||1;render()});
+ document.querySelectorAll('.strategy-period-btn').forEach(button=>button.addEventListener('click',()=>{graphPeriod=button.dataset.period;document.querySelectorAll('.strategy-period-btn').forEach(b=>{const selected=b===button;b.classList.toggle('active',selected);b.setAttribute('aria-pressed',String(selected))});renderGraph()}));
+ function setSmdBannerState(state,label){
+  (window.FAConnection?.report||((mode,paint)=>paint(({loading:"checking",live:"verified",snapshot:"offline",unavailable:"error"})[mode])))({checking:'loading',verified:'live',offline:'snapshot',error:'unavailable'}[state],actual=>{
+   const el=$('smdBannerConnection');if(el){el.dataset.state=actual;el.querySelector('span').textContent=actual==='verified'?'Registry connected':actual==='offline'?'Saved offline registry':actual==='refreshing'?'Refreshing registry':actual==='error'?'Registry unavailable':'Checking registry';}
+  });
+ }
+ async function loadData(){setSmdBannerState('checking','Checking registry');try{const response=await (window.FAReadMatches||fetch)('/api/matches',{cache:'no-store'});if(!response.ok)throw new Error('Match database API unavailable');const raw=await response.json();if(!Array.isArray(raw))throw new Error('Unexpected match database response');const offline=response.headers.get('X-FA-Offline-Snapshot')==='true';setSmdBannerState(offline?'offline':'verified',offline?'Saved offline registry':'Registry connected');all=raw.map(match=>{const scoreMatch=String(match.score||'').match(/(\d+)\s*[-:–]\s*(\d+)/),result=scoreMatch?(+scoreMatch[1]>+scoreMatch[2]?'Home Win':(+scoreMatch[1]===+scoreMatch[2]?'Draw':'Away Win')):'Unknown';return {...match,sheet:Number(match.sheet??match.sourceSheet),homeOdds:Number(match.homeOdds),drawOdds:Number(match.drawOdds),awayOdds:Number(match.awayOdds),result}});render()}catch(error){setSmdBannerState('error','Registry unavailable');$('rows').innerHTML=`<tr><td colspan="7" class="empty">Could not load verified database records: ${esc(error.message||error)}</td></tr>`;$('footer').textContent='Check that the Football Analytics local server is running.';$('analysisPopulation').textContent='Unable to load strategy matches.';$('drawdownSample').textContent='Analysis unavailable: API connection failed.';$('walkSample').textContent='Analysis unavailable: API connection failed.';$('drawdownChart').textContent='No database data available.';$('walkInsufficient').hidden=false;$('walkInsufficientDetail').textContent='Match database could not be loaded.';$('walkStatus').textContent='UNAVAILABLE';}}
+ let refreshInFlight=null;
+ function load(){if(!refreshInFlight)refreshInFlight=loadData().finally(()=>{refreshInFlight=null});return refreshInFlight;}
+ window.FA_REFRESH_MATCHES=load;
+ load();
+})();
+</script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<script src="./strategy-lifecycle.js"></script>
+<script id="smd-lifecycle-history-script">
+
+
+
+(()=>{
+
+
+
+'use strict';
+
+
+
+const p=new URLSearchParams(location.search),sheet=Number(p.get('sheet')),odds=Number(p.get('odds')),market=p.get('market'),selection=p.get('selection');
+
+
+
+const key=[sheet,market,odds.toFixed(2),selection].join('|'),$=id=>document.getElementById(id);
+
+
+
+const dash='\u2014',num=(v,d=0)=>Number.isFinite(v)?v.toLocaleString('en-GH',{minimumFractionDigits:d,maximumFractionDigits:d}):dash;
+
+
+
+const cash=v=>Number.isFinite(v)?(v<0?'-':v>0?'+':'')+'GH\u20b5'+num(Math.abs(v),2):dash;
+
+
+
+const time=v=>v&&Number.isFinite(Date.parse(v))?new Date(v).toLocaleString('en-GB',{timeZone:'Africa/Accra'} )+' GMT':dash;
+
+
+
+const labels={INITIAL_SEED:'Initial registration',PROMOTED:'Promoted',PROBATION_STARTED:'Probation started',RECOVERED:'Recovered',DEMOTED:'Demoted',REPROMOTED:'Re-promoted'};
+
+
+
+const colors={PROBATION_STARTED:'lh-warn',DEMOTED:'lh-bad',RECOVERED:'lh-good',PROMOTED:'lh-good',REPROMOTED:'lh-good'};
+
+
+
+function el(tag,text,cls){const x=document.createElement(tag);if(text!==undefined)x.textContent=text;if(cls)x.className=cls;return x}
+
+
+
+function tile(label,value,cls){const x=el('div',undefined,'lh-tile');x.append(el('small',label),el('b',value,cls));return x}
+
+
+
+function block(title,when,cls){const box=el('article',undefined,'lh-event'),head=el('div',undefined,'lh-event-head');head.append(el('h3',title,cls),el('small',when,'lh-event-date'));box.append(head);return box}
+
+
+
+function details(box,title,rows){const d=el('details'),grid=el('div',undefined,'lh-measures');d.append(el('summary',title));for(const [name,value,cls] of rows){const item=el('div');item.append(el('small',name),el('b',value,cls));grid.append(item)}d.append(grid);box.append(d)}
+
+
+
+function metrics(m,version){
+
+
+
+ if(!m)return [];
+
+
+
+ const gates=window.FAStrategyLifecycle?FAStrategyLifecycle.qualificationGates(m):{};
+
+
+
+ const fields={settled:['settled'],netExTop3:['netExTop3'],profitFactor:['grossWinsCents','grossLossesCents'],recent20:['recent20'],recovery:['net','maxDrawdown'],performanceScore:['performanceScore']};
+
+
+
+ const color=k=>m.complete===true&&fields[k]?.every(f=>Number.isFinite(m[f]))&&k in gates?(gates[k]?'lh-good':'lh-bad'):'';
+
+
+
+ const sign=v=>Number.isFinite(v)?v>0?'lh-good':v<0?'lh-bad':'':'';
+
+
+
+ const pf=m.profitFactor==null&&m.grossWinsCents>0&&m.grossLossesCents===0?'No losses':num(m.profitFactor,2);
+
+
+
+ const rf=m.recoveryFactor==null&&m.net>0&&m.maxDrawdown===0?'No drawdown':num(m.recoveryFactor,2);
+
+
+
+ return [['Wins',num(m.wins),m.wins>0?'lh-good':''],['Losses',num(m.losses),m.losses>0?'lh-bad':''],['Net profit',cash(m.net),sign(m.net)],['Maximum drawdown',cash(m.maxDrawdown),m.maxDrawdown>0?'lh-bad':''],['Settled matches',num(m.settled),color('settled')],['Net excl. top 3',cash(m.netExTop3),color('netExTop3')],['Profit Factor',pf,color('profitFactor')],['Latest 20 net',cash(m.recent20),color('recent20')],['Recovery Factor',rf,color('recovery')],['Performance Score',num(m.performanceScore,2),color('performanceScore')]];
+
+
+
+}
+
+
+
+function paintBadge(status){
+
+
+
+ const badge=$('strategyLifecycle');badge.classList.toggle('returned',status==='DEMOTED');badge.classList.toggle('candidate',status==='CANDIDATE');
+
+
+
+ badge.querySelector('b').textContent=status==='ACTIVE'?'Active | Qualified':status==='DEMOTED'?'Returned to Lab':status==='CANDIDATE'?'Candidate | In Lab':'History unavailable';
+
+
+
+}
+
+
+
+let postChartObserver;
+ function render(q){
+
+
+
+ const historical=$('lhHistorical');historical.replaceChildren();
+
+
+
+ const hist=q.historical;
+
+
+
+ const dateLabel=v=>v&&/^\d{4}-\d{2}-\d{2}$/.test(v)?new Date(v+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}):dash;
+
+
+
+ if(!hist?.available)historical.append(el('p','Historical replay unavailable.','lh-note'));
+
+
+
+ else {
+
+
+
+ const count=k=>hist.events.filter(e=>e.eventType===k).length;
+
+
+
+ const failed=count('DEMOTED');
+
+
+
+
+ const grid=el('div',undefined,'lh-summary');
+
+
+
+ grid.style.gridTemplateColumns='repeat(2,minmax(0,1fr))';
+
+
+
+ grid.append(tile('First qualification',dateLabel(hist.firstQualified),'lh-good'),tile('Re-promotions',num(count('REPROMOTED')),'lh-good'),tile('Demotions',num(failed),failed?'lh-bad':'lh-good'),tile('Historical status',({ACTIVE:'Active',DEMOTED:'Returned to Lab',CANDIDATE:'Candidate'})[hist.status]||dash,hist.status==='ACTIVE'?'lh-good':hist.status==='DEMOTED'?'lh-bad':''));
+
+
+
+
+ const behaviour=el('div',undefined,'lh-event lh-behaviour');
+ const {type,tone,explanation,nextTarget}=FAStrategyLifecycle.historicalBehaviour(hist,q.postLifecycle);
+ behaviour.dataset.behaviour=tone;
+ behaviour.append(el('small','Historical behaviour','lh-note'),el('h3',type,'lh-behaviour-title'));
+ if(tone==='demoted')behaviour.lastElementChild.style.setProperty('color','var(--lh-behaviour-colour)','important');
+ if(hist.firstQualified&&hist.matchReplay&&q.postLifecycle){
+  const events=hist.events,postCount=q.postLifecycle.metrics.settled;
+  let maintained=0,longest=0,recoveryDays=0;
+  for(let i=0;i<events.length;i++){
+   const event=events[i],next=events[i+1];
+   if(event.eventType==='DEMOTED'){
+    if(next)recoveryDays+=(Date.parse(next.date)-Date.parse(event.date))/86400000;
+    continue;
+   }
+   const streak=next?next.metrics.settled-event.metrics.settled-1:postCount;
+   maintained+=streak;
+   longest=Math.max(longest,streak);
+  }
+  const assessed=events.at(-1).metrics.settled+postCount-events[0].metrics.settled;
+  const returns=count('REPROMOTED'),current=hist.status==='ACTIVE'?postCount:0;
+  behaviour.append(el('p','Assessed since '+dateLabel(hist.firstQualified)+'. Same-day results follow ledger order.','lh-note'),
+   el('p','Current streak '+current+' | Longest streak '+longest+' | Promotions including returns '+(1+returns),'lh-note'),
+   el('p','Qualification maintained in '+maintained+' of '+assessed+' subsequent matches'+(assessed?' ('+(100*maintained/assessed).toFixed(1)+'%)':'')+
+    (returns?' | Average time to requalify '+(recoveryDays/returns).toFixed(1)+' days':''),'lh-note'));
+ }
+ if(nextTarget){
+  const targetRow=el('div',undefined,'lh-behaviour-target'),badge=el('span',nextTarget.type,'lh-behaviour-next');
+  badge.dataset.tone=nextTarget.tone;targetRow.append(el('span','Next target'),badge);behaviour.append(targetRow);
+  const p=nextTarget.progress;
+  if(p){
+   const head=el('div',undefined,'lh-behaviour-progress-head');head.append(el('span',p.label),el('b',p.count+'/'+p.required+' matches'));
+   const bar=el('progress',undefined,'lh-behaviour-progress');bar.max=p.required;bar.value=p.count;bar.setAttribute('aria-label',p.label+' ? settled matches');
+   behaviour.append(head,bar);
+  }
+  behaviour.append(el('p',nextTarget.detail,'lh-note'));
+ }else behaviour.append(el('p',explanation,'lh-note'));
+ historical.append(behaviour);
+ historical.append(grid);
+
+
+
+
+
+
+
+ }
+
+
+
+ paintBadge(q.status);
+
+
+
+ const visibleOfficial=q.events.filter(e=>!['INITIAL_SEED','PROMOTED','REPROMOTED'].includes(e.eventType));
+ $('lhStatus').textContent='Historical summary'+(visibleOfficial.length?' | '+visibleOfficial.length+' official '+(visibleOfficial.length===1?'event':'events'):'');
+
+
+
+ const events=$('lhEvents');events.replaceChildren();
+
+
+
+ const merged=[...(hist?.available?hist.events:[]).map(e=>({...e,source:'Historical',sort:e.date})),...visibleOfficial.map(e=>({...e,source:'Official',sort:e.recordedAt}))].sort((a,b)=>a.sort.localeCompare(b.sort));
+
+
+
+ if(!merged.length)events.append(el('p','No lifecycle events.','lh-note'));
+
+
+
+ for(const e of merged){
+
+
+
+ const box=block(e.source==='Historical'&&e.eventType==='PROMOTED'?'Qualified':labels[e.eventType]||e.eventType,e.source==='Historical'?dateLabel(e.date):time(e.recordedAt),colors[e.eventType]);
+
+
+
+ box.append(el('small',e.source+(e.source==='Official'?' | '+e.ruleVersion:''),'lh-note'));
+
+
+
+ if(e.reason)box.append(el('p',e.reason.replaceAll('_',' ').toLowerCase()));
+
+
+
+
+
+
+
+ const m=metrics(e.metrics,e.ruleVersion);if(m.length)details(box,'Qualification indicators'+(e.source==='Official'&&e.ruleVersion!=='six-gate-v4'?' | current thresholds':''),m);
+
+
+
+ events.append(box);
+
+
+
+ }
+
+
+
+ postChartObserver?.disconnect();postChartObserver=null;
+ const post=$('lhPost');post.replaceChildren();
+
+
+ const z=q.postLifecycle;
+
+
+ if(!z)post.append(el('p','No verified transition period available.','lh-note'));
+
+
+ else {
+
+
+ const m=z.metrics, sign=v=>v>0?'lh-good':v<0?'lh-bad':'';
+
+
+ const head=block(labels[z.eventType]||z.eventType,dateLabel(z.date),colors[z.eventType]);
+
+
+ head.append(el('p',z.source+' transition | Research performance at GH?100 per match, starting after the transition match.','lh-note'));post.append(head);
+
+
+ const g=el('div',undefined,'lh-summary');g.style.gridTemplateColumns='repeat(2,minmax(0,1fr))';
+
+
+ g.append(tile('Total settled matches',num(m.settled)),tile('Net balance',cash(m.net),sign(m.net)),tile('Wins',num(m.wins),'lh-good'),tile('Losses',num(m.losses),'lh-bad'),tile('Profit factor',num(m.profitFactor,2),m.profitFactor==null?'':m.profitFactor>=1?'lh-good':'lh-bad'),tile('Maximum drawdown',cash(m.maxDrawdown==null?null:-m.maxDrawdown),m.maxDrawdown>0?'lh-bad':''),tile('Recovery factor',num(m.recoveryFactor,2),m.recoveryFactor==null?'':m.recoveryFactor>=1?'lh-good':'lh-bad'),tile('ROI',m.roi==null?dash:num(m.roi,2)+'%',sign(m.roi)));post.append(g);
+
+
+ if(z.curve.length>1){
+ postChartObserver=window.FAStrategyLifecycle.renderBalanceChart(post,z,num,cash);
+ }else post.append(el('p',m.settled?'Incomplete pricing evidence.':'No settled matches after this transition.','lh-note'));
+
+
+ }
+
+
+
+
+
+
+}
+
+
+
+let running=null;
+
+
+
+function load(){
+
+
+
+ if(running)return running;
+
+
+
+ running=(async()=>{
+
+
+
+  try{
+
+
+
+   const r=await fetch('/api/strategy-authority/lifecycle-history?key='+encodeURIComponent(key),{cache:'no-store'});
+
+
+
+   if(!r.ok)throw Error('Unavailable');if(r.headers.get('X-FA-Offline-Snapshot')==='true')setSmdBannerState('offline','Saved lifecycle history');
+
+
+
+   const q=await r.json();
+
+
+
+   if(q.ok!==true||q.strategyKey!==key||!Array.isArray(q.events))throw Error('Invalid history');
+
+
+
+   render(q);
+
+
+
+  }catch(e){
+
+
+
+   paintBadge(null);$('lhStatus').textContent='Verified lifecycle history unavailable. Reconnect or restart the updated backend.';
+
+
+
+   for(const id of ['lhHistorical','lhEvents','lhPost'])$(id).replaceChildren();
+
+
+
+  }
+
+
+
+ })().finally(()=>{running=null});return running;
+
+
+
+}
+
+
+
+window.addEventListener('fa-refresh-history',load);
+if(!window.FAPanel)window.addEventListener('focus',load);
+
+
+
+document.addEventListener('visibilitychange',()=>{if(!window.FAPanel&&!document.hidden)load()});
+
+
+
+$('smd-tab-strategyLifecycleHistory').addEventListener('click',load);
+
+
+
+load();
+
+
+
+})();
+
+
+
+</script>
+<script id="fa-batch-strategy-workspace-tabs">
+(()=>{'use strict';
+ const nav=document.querySelector('nav.fa41-section-nav.fa-batch-workspaces');
+ if(!nav)return;
+ const tabs=[...nav.querySelectorAll('[role=tab]')];
+ const panels=tabs.map(tab=>document.getElementById(tab.getAttribute('aria-controls')));
+ if(panels.some(panel=>!panel))return;
+ const select=(tab,writeHash=false)=>{
+  const index=tabs.indexOf(tab);
+  if(index<0)return;
+  tabs.forEach((item,i)=>{
+   const selected=i===index;
+   item.classList.toggle('fa-batch-active',selected);
+   item.setAttribute('aria-selected',String(selected));
+   item.tabIndex=selected?0:-1;
+   panels[i].hidden=!selected;
+  });
+  // The original shared scope remains inside the Risk workspace; selection is preserved.
+  requestAnimationFrame(()=>window.dispatchEvent(new Event('resize')));
+  if(writeHash&&location.hash!==tab.getAttribute('href')){
+   history.pushState(null,'',tab.getAttribute('href'));
+  }
+ };
+ const sync=()=>{const legacy={'#title':'#strategyOverview','#strategyPerformanceGraph':'#strategyOverview','#performanceReliability':'#strategyOverview','#strategyWalkForwardSection':'#strategyDrawdownSection','#strategyPerformanceWorkspace':'#strategyOverview','#strategyRiskWorkspace':'#strategyDrawdownSection'};const hash=legacy[location.hash]||location.hash;select(tabs.find(tab=>tab.getAttribute('href')===hash)||tabs[0]);};
+ nav.addEventListener('click',event=>{
+  const tab=event.target.closest('[role=tab]');
+  if(!tab||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+  event.preventDefault();
+  select(tab,true);
+  tab.focus({preventScroll:true});
+ });
+ nav.addEventListener('keydown',event=>{
+  const index=tabs.indexOf(event.target);
+  if(index<0)return;
+  const next={ArrowRight:(index+1)%tabs.length,ArrowLeft:(index+tabs.length-1)%tabs.length,Home:0,End:tabs.length-1}[event.key];
+  if(next!==undefined){event.preventDefault();select(tabs[next],true);tabs[next].focus();}
+  else if(event.key===' '){event.preventDefault();select(tabs[index],true);}
+ });
+ window.addEventListener('hashchange',sync);
+ window.addEventListener('popstate',sync);
+ sync();
+})();
+</script>
+
+
+
+
+
+
+
+<script id="smd-clean-banner-offline-placement-20261122">
+(()=>{
+ const main=document.querySelector('main.strategy-match-main');
+ const hero=main?.querySelector(':scope>.strategy-detail-hero');
+ if(!main||!hero)return;
+ const place=()=>{
+  const status=main.querySelector(':scope>#fa-offline-status');
+  if(status&&status.previousElementSibling!==hero)hero.insertAdjacentElement('afterend',status);
+ };
+ place();
+ // offline-client.js may inject the status later; move it without re-rendering.
+ const ob=new MutationObserver(()=>{place();if(main.querySelector(':scope>#fa-offline-status'))ob.disconnect()});
+ ob.observe(main,{childList:true});
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',place,{once:true});
+})();
+</script>
+
+
+
+
+
+
+
+<!-- FA_MOBILE_BATCH_20261122_MODS_1_TO_3 -->
+
+
+<style id="fa-smd-desktop-registry-v1">
+/* Desktop match registry only. Mobile cards and calculation logic stay unchanged. */
+@media(min-width:761px){
+ html[data-fa-theme][data-fa-theme] body .strategy-match-main .strategy-match-table-wrap{
+  border:0!important;border-radius:12px!important;
+ }
+ html[data-fa-theme][data-fa-theme] body .strategy-match-main table.strategy-match-table{
+  table-layout:fixed!important;min-width:950px!important;border:0!important;border-spacing:0 2px!important;
+ }
+ html[data-fa-theme][data-fa-theme] body .strategy-match-main .strategy-match-table thead th{
+  height:36px!important;padding:8px!important;font-size:11px!important;line-height:1.3!important;
+  text-align:center!important;white-space:normal!important;border:0!important;
+  background:var(--smd-accent-soft)!important;color:var(--smd-ink)!important;
+ }
+ html[data-fa-theme][data-fa-theme] body .strategy-match-main .strategy-match-table thead th:nth-child(1){width:20%!important;text-align:left!important;padding-left:12px!important;border-radius:10px 0 0 10px!important}
+ html[data-fa-theme][data-fa-theme] body .strategy-match-main .strategy-match-table thead th:nth-child(2){width:30%!important}
+ html[data-fa-theme][data-fa-theme] body .strategy-match-main .strategy-match-table thead th:nth-child(3){width:10%!important}
+ html[data-fa-theme][data-fa-theme] body .strategy-match-main .strategy-match-table thead th:nth-child(4){width:9%!important}
+ html[data-fa-theme][data-fa-theme] body .strategy-match-main .strategy-match-table thead th:nth-child(5){width:11%!important}
+ html[data-fa-theme][data-fa-theme] body .strategy-match-main .strategy-match-table thead th:nth-child(6){width:8%!important}
+ html[data-fa-theme][data-fa-theme] body .strategy-match-main .strategy-match-table thead th:nth-child(7){width:12%!important;border-radius:0 10px 10px 0!important}
+ html[data-fa-theme][data-fa-theme] body .strategy-match-main .strategy-match-table #rows>tr>td{
+  box-sizing:border-box!important;height:auto!important;padding:9px 8px!important;
+  vertical-align:middle!important;text-align:center!important;font-size:13px!important;line-height:1.35!important;
+  border:0!important;border-bottom:1px solid color-mix(in srgb,var(--smd-border) 55%,transparent)!important;
+  background:var(--smd-panel)!important;
+ }
+ html[data-fa-theme][data-fa-theme] body .strategy-match-main .strategy-match-table #rows>tr:nth-child(even)>td{background:var(--smd-soft)!important}
+ html[data-fa-theme][data-fa-theme] body .strategy-match-main .strategy-match-table #rows>tr>td:nth-child(1){text-align:left!important;padding-left:12px!important;border-radius:10px 0 0 10px!important}
+ html[data-fa-theme][data-fa-theme] body .strategy-match-main .strategy-match-table #rows>tr>td:nth-child(7){border-radius:0 10px 10px 0!important;font-weight:850!important}
+ html[data-fa-theme][data-fa-theme] body .strategy-match-main .strategy-match-table #rows>tr>td:nth-child(4){background:var(--smd-warn-soft)!important;font-weight:800!important}
+ html[data-fa-theme][data-fa-theme] body .strategy-match-main .strategy-match-table #rows>tr>td:nth-child(5){background:var(--smd-accent-soft)!important;font-weight:800!important}
+ html[data-fa-theme][data-fa-theme] body .strategy-match-main .strategy-match-table #rows :is(.prediction-pill,.tag){font-size:11px!important;padding:5px 10px!important;border-radius:999px!important;line-height:1.2!important}
+
+}
+</style>
+
+</body></html>
