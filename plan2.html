@@ -1455,60 +1455,54 @@ html[data-fa-theme] body #plan2 #matchRows .plan2-inspect-icon svg{width:17px;he
  font-size:19px!important;
 }
 
-#plan2 .fa6c-system{
- font-size:11px;
- min-width:0;
- max-width:100%;
+/* Keep the brand and the disclosure in one row, with the open text underneath. */
+#plan2.fa6-ready.fa6c-ready>.plan2-blue-hero>.topbar{
+ grid-column:1/-1!important;display:grid!important;grid-template-columns:minmax(0,1fr);
+ align-items:start!important;gap:0!important;width:100%;padding:0 0 10px!important;
+ margin:0 0 5px!important;border-bottom:1px solid #ffffff42!important;
 }
-#plan2 .fa6c-system summary{
- display:flex;
- align-items:center;
- gap:8px;
- padding:8px 10px;
- min-height:34px;
- border:1px solid color-mix(in srgb,var(--fa9v5-line,#ffffff) 43.92%,transparent);
- border-radius:999px;
- color:#fff;
- background:color-mix(in srgb,var(--fa9v5-surface,#ffffff) 9.8%,transparent);
- font-size:10px;
- font-weight:800;
- cursor:pointer;
- white-space:nowrap;
+#plan2 .p2-brand{
+ grid-area:1/1;justify-self:start;display:inline-flex;align-items:center;gap:8px;
+ min-height:34px;color:#fff;font-size:11px;font-weight:850;letter-spacing:.04em;
+ text-transform:uppercase;line-height:1.25;pointer-events:none;max-width:48%;
 }
-#plan2 .fa6c-system[open]{
- width:min(520px,100%);
+#plan2 .p2-brand span{
+ display:grid;place-items:center;flex:none;width:26px;height:26px;
+ border-radius:8px;border:1px solid #ffffff66;background:#ffffff24;font-size:15px;
 }
-#plan2 .fa6c-system[open]>.fa6c-system-body{
- display:grid;
- gap:6px;
- margin-top:6px;
- padding:7px;
- border:1px solid var(--fa9v5-line,#cce1f8);
- border-radius:10px;
- background:var(--fa9v5-soft,#f5f9ff);
- color:var(--fa9v5-text,#17446c);
+#plan2 #fa6c-system{
+ grid-area:1/1;width:100%;min-width:0;max-width:100%;margin:0;
 }
-#plan2.fa6c-ready .fa6c-system-body>#fa-b2-cross-page-status{
- margin:0!important;
- padding:8px!important;
- font-size:11px!important;
- line-height:1.4!important;
+#plan2 #fa6c-manager-label{
+ display:flex;align-items:center;gap:7px;width:fit-content;max-width:50%;margin-left:auto;
+ min-height:34px;padding:7px 11px;box-sizing:border-box;list-style:none;
+ border:1px solid #ffffff66;border-radius:22px;color:#fff;background:#00173540;
+ font-size:11px;font-weight:750;line-height:1.3;cursor:pointer;white-space:normal;
 }
-#plan2.fa6c-ready .fa6c-system-body>.status{
- display:flex!important;
- width:100%!important;
- max-width:none!important;
- margin:0!important;
- padding:7px!important;
- color:var(--fa9v5-text,#164575)!important;
- background:var(--fa9v5-soft,#e8f2ff)!important;
- border-radius:8px!important;
+#plan2 #fa6c-manager-label::-webkit-details-marker{display:none}
+#plan2 #fa6c-manager-label::after{
+ content:"";width:6px;height:6px;flex:none;border:solid currentColor;
+ border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg);
 }
-#plan2.fa6c-ready .fa6c-system-body #dataStatus{
- font-size:10px!important;
- overflow-wrap:anywhere!important;
+#plan2 #fa6c-system[open] summary::after{transform:translateY(2px) rotate(225deg)}
+#plan2 #fa6c-manager-label:focus-visible{outline:2px solid white;outline-offset:2px}
+#plan2 #fa6c-system[open]>.fa6c-system-body{
+ margin-top:9px;padding:10px 12px;border-radius:10px;background:#09294b;
+ border:1px solid #ffffff50;text-align:left;overflow-wrap:anywhere;
 }
-
+#plan2 #fa6c-system .fa6c-system-body :is(#fa-b2-cross-page-status,.status,#dataStatus){
+ background:transparent!important;color:#fff!important;border:0!important;
+ margin:0!important;padding:0!important;max-width:none!important;width:auto!important;
+ white-space:normal!important;opacity:1!important;font:600 12px/1.5 system-ui,sans-serif!important;
+}
+#plan2 #fa6c-system .fa6c-system-body>.status:has(#dataStatus){
+ display:block!important;margin-top:3px!important;text-align:left!important;
+}
+#plan2 #fa6c-system .fa6c-system-body #dataStatus{color:#c9e5ff!important;font-weight:500!important}
+@media(max-width:600px){
+ #plan2 .p2-brand{font-size:10px;gap:6px}
+ #plan2 #fa6c-manager-label{font-size:10px;padding:7px 9px;gap:6px}
+}
 #plan2 .fa6c-integrity{
  margin:0 0 13px;
  border:1px solid var(--fa9v5-line,#cfe0f7);
@@ -1545,12 +1539,6 @@ html[data-fa-theme] body #plan2 #matchRows .plan2-inspect-icon svg{width:17px;he
  #plan2.fa6c-ready #fa-offline-status .fa-offline-detail{
   flex-basis:100%!important;
   order:5!important;
- }
- #plan2.fa6c-ready .fa6c-system{
-  width:100%;
- }
- #plan2.fa6c-ready .fa6c-system summary{
-  display:inline-flex;
  }
  #plan2.fa6c-ready .fa6-banner-stat{
   padding:0 7px!important;
@@ -2303,7 +2291,7 @@ html body #plan2 #comboDetailRows .p2cc{display:none!important}
 
 
 <main class="main" id="plan2"><section class="plan2-blue-hero" aria-label="Plan 2 page overview"><div class="section-label"><span class="section-number">02</span>Section 02 · Page Header and Global Actions</div>
-<div class="topbar"><div class="crumb">Workspace &nbsp;/&nbsp; <b>Plan 2</b></div><div class="status pending"><span class="dot"></span><span id="dataStatus">Awaiting verified match data</span></div></div>
+<div class="topbar"><div class="p2-brand"><span aria-hidden="true">⚽</span>Football Analytics</div><div class="status pending"><span id="dataStatus">Awaiting verified match data</span></div></div>
 <header class="page-head"><div><div class="eyebrow">Chronological simulation</div><h1>20/10 Guard</h1><p>Minimum 10 and 20/10 Guard simulation.</p></div><div class="actions"><button class="btn" id="printBtn" type="button">⎙ Print</button><button class="btn primary" id="exportBtn" type="button">⇩ Export CSV</button></div></header>
 <div class="plan2-summary"><div class="plan2-summary-intro"><div><strong>20/10 Guard</strong><p>Four rankings agree. A Profit Factor lead of at least 0.35 is required.</p></div></div></div>
 </section>
@@ -3136,12 +3124,6 @@ renderRules();evaluate();
       if(window.Plan2&&window.Plan2.loadMatches)window.Plan2.loadMatches(rows,activeRules);
       document.documentElement.dataset.faDataReady='true';
       (window.FAConnection?.report||((mode,paint)=>paint(({loading:"checking",live:"verified",snapshot:"offline",unavailable:"error"})[mode])))(researchOnly?'snapshot':'live',actual=>{document.documentElement.dataset.faBannerState=actual;});
-      const badge=document.getElementById('dataStatus');
-      if(badge)badge.textContent+=(
-        researchOnly
-        ?' · OFFLINE RESEARCH'
-        :' ? SQLite Manager verified (research only)'
-      );
     }catch(e){
       if(firstRegistryResolve){
         firstRegistryResolve(Array.isArray(window.FA_MATCHES)?window.FA_MATCHES:[]);
@@ -3193,7 +3175,7 @@ function show(){
     banner.textContent='Verified source data. The simulation uses only prior match days.';
     banner.style.background='var(--fa9v5-positiveTint,#edf9f2)';banner.style.color='var(--fa9v9-statusSuccessText)';banner.style.borderColor='var(--fa9v9-statusSuccessBorder)';
   }else if(state==='offline-research'){
-    banner.textContent='OFFLINE RESEARCH ONLY — current LIVE Manager cannot be verified. Official strategy eligibility and predictions are not being changed.';
+    banner.textContent='This simulation uses local matches. It cannot change official predictions or strategy eligibility.';
     banner.style.background='var(--fa9v5-warnTint,#fff8ec)';banner.style.color='var(--fa9v9-statusWarningText)';banner.style.borderColor='var(--fa9v9-statusWarningBorder)';
   }else{
     banner.textContent='Verifying simulation data…';
@@ -3518,17 +3500,13 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    body.prepend(manager);
   }
 
-  const authority=document.documentElement.dataset.faAuthority;
   const state=document.documentElement.dataset.faBannerState||'checking';
   system.dataset.state=state;
-  const label=state==='verified'?'SQLite Manager verified':state==='offline'?'Offline research only':state==='refreshing'?'Refreshing Manager':state==='error'?'Manager unavailable':'Manager verification pending';
+  const label=state==='verified'?'SQLite Manager verified':state==='offline'?'Offline research':state==='refreshing'?'Refreshing Manager':state==='error'?'Manager unavailable':'Manager verification pending';
 
   const title=id('fa6c-manager-label');
   if(title.textContent!==label)title.textContent=label;
 
-  if(authority==='offline-research'&&!system.open){
-   system.open=true;
-  }
 
   const verifier=id('fa-plan2-c1-panel');
   let holder=id('fa6c-integrity');
