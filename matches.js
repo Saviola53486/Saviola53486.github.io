@@ -119,7 +119,7 @@ async function refreshTeamLogos(){
   const next=Object.create(null),ambiguous=new Set();
   for(const [key,item] of Object.entries(saved)){
    const normalized=teamKey(item?.name||key),url=item?.url;
-   if(!normalized||typeof url!=='string'||!/^\/team-logos\/[a-f0-9]{16}\.(?:png|jpg|webp|gif|svg)(?:\?v=\d+)?$/i.test(url))continue;
+   if(!normalized||typeof url!=='string'||!parent.workspace?.isLogoURL?.(url)&&!/^\/team-logos\/[a-f0-9]{16}\.(?:png|jpg|webp|gif|svg)(?:\?v=\d+)?$/i.test(url))continue;
    if(next[normalized]&&next[normalized]!==url)ambiguous.add(normalized);
    else next[normalized]=url;
   }

@@ -102,7 +102,7 @@ function change(path,method,item,headers){
  for(const [k,f] of frames)if(f!==current){f.remove();frames.delete(k)}
  window.workspace.cache={};return {ok:true,local:true,revisions:{[id]:rev}};
 }
-window.workspace={cache:{},show,available,get snapshot(){return !!snapshot},get version(){return version},
+window.workspace={isLogoURL:url=>artwork.has(url),cache:{},show,available,get snapshot(){return !!snapshot},get version(){return version},
  request(path,params,method,body,headers){
   if(path==='/api/ui-theme'){
    if(method==='POST'){theme={ok:true,theme:body.theme,revision:theme.revision+1};try{localStorage.setItem('fa.local.theme',JSON.stringify(theme))}catch{}}
@@ -114,7 +114,9 @@ window.workspace={cache:{},show,available,get snapshot(){return !!snapshot},get 
   }
   if(path==='/api/matches')return rows;
   if(path==='/api/health')return snapshot?.health;
-  if(path.endsWith('-logos'))return {};
+  if(path==='/api/team-logos')return artwork.get('team');
+  if(path==='/api/country-logos')return artwork.get('country');
+  if(path==='/api/competition-logos')return {};
   if(!snapshot)return;
   return ({
    '/api/analytics/research-snapshot':snapshot.research,

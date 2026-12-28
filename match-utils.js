@@ -34,7 +34,7 @@
  const paths={calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/>',globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/>',shield:'<path d="M12 3 4 6v6c0 4 4 7 8 9 4-2 8-5 8-9V6z"/>',tag:'<path d="M12 3H3v9l9 9 9-9z"/><circle cx="7.5" cy="7.5" r="1"/>'};
  const icon=k=>'<svg class="fa-rc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths[k]+'</svg>';
  const identityKey=(id,side,name)=>JSON.stringify([String(id??''),side,key(name)]);
- const validTeamURL=url=>typeof url==='string'&&/^\/team-logos\/[a-f0-9]{16}\.(?:png|jpg|webp|gif|svg)\?v=9[0-9]{78}$/i.test(url);
+ const validTeamURL=url=>parent.workspace?.isLogoURL?.(url)||typeof url==='string'&&/^\/team-logos\/[a-f0-9]{16}\.(?:png|jpg|webp|gif|svg)\?v=9[0-9]{78}$/i.test(url);
  function addFixtureCrests(map,data){
   const index=data?.__fa_fixture_crests;
   if(!index||typeof index!=='object'||Array.isArray(index))return;
@@ -57,7 +57,11 @@
    const folder=kind+'-logos';
    const pending=fetch('/api/'+folder,{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Logo index unavailable');return r.json();}).then(data=>{
     const result=new Map(),valid=new RegExp('^/'+folder+'/[a-z0-9._-]+(?:\\?v=[0-9]+)?$','i');
-    for(const [k,v] of Object.entries(data||{}))if(v&&valid.test(v.url||''))result.set(kind==='competition'?k:logoKey(kind,v.name||k),v.url);
+    for(const [k,v] of Object.entries(data||{}))if(v&&(parent.workspace?.isLogoURL?.(v.url)||valid.test(v.url||''))){
+     const name=kind==='competition'?k:logoKey(kind,v.name||k);
+     if(!result.has(name))result.set(name,v.url);
+     else if(result.get(name)!==v.url)result.set(name,'');
+    }
     if(kind==='team')addFixtureCrests(result,data);
     return result;
    }).catch(err=>{requests.delete(kind);throw err;});

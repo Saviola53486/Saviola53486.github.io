@@ -1,17 +1,20 @@
 'use strict';
 const root=self.registration.scope;
 const prefix='fa-pages:'+root+':';
-const release='b76dbd4f0d0c285b-2';
+const release='2a46847b669cf967';
 const cacheName=prefix+release;
-const plan2=new URL('plan2.html',root).href;
-const files=["analytics.html", "app-client.js", "bridge.js", "index.html", "match-utils.js", "matches.html", "matches.js", "official-predictions.html", "overview.html", "plan1.html", "plan2.html", "plan3.html", "sidebar.css", "sidebar.js", "strategies.html", "strategy-lifecycle.js", "strategy-match-details.html", "workspace.js"].map(p=>new URL(p,root).href);
+
+const files=["analytics.html", "app-client.js", "bridge.js", "index.html", "logos.js", "logo-library.js", "match-utils.js", "matches.html", "matches.js", "official-predictions.html", "overview.html", "plan1.html", "plan2.html", "plan3.html", "sidebar.css", "sidebar.js", "strategies.html", "strategy-lifecycle.js", "strategy-match-details.html", "workspace.js"].map(p=>new URL(p,root).href);
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const cache=await caches.open(cacheName);
- // Use a fresh URL for Plan 2 so a stale CDN response cannot seed the new offline cache.
- const response=await fetch(plan2+'?v='+release,{cache:'reload'});
- if(!response.ok)throw new Error('Could not download Plan 2');
- await cache.put(plan2,response);
- await cache.addAll(files.filter(href=>href!==plan2).map(href=>new Request(href,{cache:'reload'})));
+ // Store each version under its canonical URL for offline navigation.
+ try{
+  await Promise.all(files.map(async href=>{
+   const response=await fetch(href+'?v='+release,{cache:'reload'});
+   if(!response.ok)throw new Error('Workspace download failed');
+   await cache.put(href,response);
+  }));
+ }catch(error){await caches.delete(cacheName);throw error}
  // Activate only after all downloads succeed. Never reload an open workspace with unsaved edits.
  await self.skipWaiting();
 })()));
