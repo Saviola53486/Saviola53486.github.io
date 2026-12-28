@@ -16,17 +16,27 @@ input:disabled+label.file{opacity:.65;cursor:progress}
 #removeSaved{padding:7px;background:none;border:none;color:#913a35;font-size:13px}
 #checking{font-size:14px;color:#1759a6}
 #status{line-height:1.35}
+#phone{background:#e3f2ff;color:#123453}
+#top{flex-wrap:wrap}
+#top select{min-width:0}
+@media(max-width:630px){
+ #top{padding:6px 8px;gap:5px}
+ #top button{padding:7px 6px;font-size:12px;white-space:nowrap}
+ #top select{min-width:72px;font-size:13px;padding:6px 2px}
+ #top #status{font-size:11px}
+}
+@media(max-width:339px){#top select{flex-basis:100%;max-width:none}#top button{flex:1}}
 </style></head><body>
 <main id="start"><article><div class="eyebrow"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="2"><rect width="48" height="48" rx="13" fill="#126a5a"/><rect x="7" y="11" width="34" height="26" rx="2"/><path d="M24 11v26M7 18h6v12H7m34-12h-6v12h6"/><circle cx="24" cy="24" r="6"/></svg>FOOTBALL ANALYTICS</div>
-<h1>Open your match registry</h1><p>Choose a full Matches CSV to analyse Plans 1, 2 and 3, or open a saved workspace. A desktop snapshot also shows recorded predictions and saved Manager history.</p>
+<h1>Open your match registry</h1><p>Open a Matches CSV, saved workspace or desktop snapshot. On a new device, choose the phone copy from your computer to bring over matches and imported logos.</p>
 <p role="status" id="checking">Checking for a saved workspace…</p>
 <div hidden id="savedRow"><button id="resume">Resume</button><button id="removeSaved">Remove saved matches</button></div>
-<div id="actions"><input id="file" type="file" accept=".csv,.json,.fa"><label class="file" for="file">Open local file</label><button id="blank">Start empty</button></div>
+<div id="actions"><input id="file" type="file"><label class="file" for="file">Open local file</label><button id="blank">Start empty</button></div>
 <div class="logo-tools"><strong>Team crests &amp; country logos</strong>
 <p id="logoStatus" role="status">Loading logos…</p>
-<input type="file" id="logoFile" accept=".falogos"><label class="file" for="logoFile">Import logos</label>
+<input type="file" id="logoFile"><label class="file" for="logoFile">Import logos</label>
 <button type="button" id="resetLogos" hidden>Use included logos</button>
 <p>Import a .falogos file from SAVIOLA to use your latest artwork on this device.</p></div>
-<p role="alert" id="error"></p><small><strong id="ready"></strong> <br>Local matches save and reopen in this browser. Use Save copy for a backup before clearing site data. Read-only snapshots open temporarily. Nothing syncs to the desktop.</small></article></main>
-<section hidden id="app"><header id="top"><span id="status" role="status"></span><select id="go" aria-label="Open page"></select><button id="save" class="primary">Save copy</button><button id="close" title="Return to files and logos">Close</button></header></section>
+<p role="alert" id="error"></p><small><strong id="ready"></strong> <br>Local matches save and reopen in this browser. Use Save copy for a backup before clearing site data. Read-only snapshots open temporarily. Each browser keeps its own copy. Nothing syncs automatically.</small></article></main>
+<section hidden id="app"><header id="top"><span id="status" role="status"></span><select id="go" aria-label="Open page"></select><button id="save" class="primary">Save copy</button><button id="phone" title="Download matches and imported logos together">Phone copy</button><button id="close" title="Return to files and logos">Close</button></header></section>
 <script src="logo-library.js"></script><script src="logos.js"></script><script src="workspace.js"></script></body></html>

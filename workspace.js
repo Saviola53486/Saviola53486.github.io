@@ -39,7 +39,7 @@ function validate(data){
 }
 // One editable registry per site. A snapshot is always read-only and temporary.
 const dbName='fa-matches:'+new URL('./',location.href).pathname;
-let saved=null, saving=false, temporary=false, stale=false;
+let transferring=false,saved=null, saving=false, temporary=false, stale=false;
 const unavailable='Browser storage unavailable. Use Save copy to keep changes.';
 const conflict='Another tab changed the saved matches. Reload before editing. Your saved data was not overwritten.';
 class RegistryConflict extends Error {}
@@ -86,6 +86,7 @@ function update(){
 function setSaving(state){
  saving=state;
  el('close').disabled=el('save').disabled=el('go').disabled=state;
+ el('phone').disabled=state||transferring;
  if(rows)update();
 }
 async function persist(next){
@@ -118,7 +119,7 @@ function show(path,replace=false){
 function display(data,snap=null,route='matches'){
  rows=data;snapshot=snap;dirty=false;stale=false;version++;window.workspace.cache={};
  el('error').textContent='';el('go').replaceChildren(...Object.keys(labels).filter(k=>available(k)&&k!=='strategy-match-details').map(k=>new Option(labels[k],k)));
- el('app').hidden=false;el('start').hidden=true;el('save').hidden=!!snap;
+ el('app').hidden=false;el('start').hidden=true;el('save').hidden=el('phone').hidden=!!snap;
  update();
  const page=snap?'overview':route;
  history.replaceState({},'','#'+page);show(page,true);
@@ -129,11 +130,22 @@ async function openData(obj){
  const data=snap?snap.research?.matches:obj.rows;
  validate(data);
  if(snap&&(!Number.isFinite(Date.parse(snap.at))||snap.research.manager?.eligibilityPolicy!=='qualified-only-v1'||snap.research.manager?.eligibleCount!==snap.research.manager?.verifiedActiveRules?.length||snap.official?.researchReplayed!==false||snap.official?.summary?.recorded!==snap.official?.decisions?.length||!snap.at||!snap.research.manager?.verified||snap.health?.records!==data.length||!snap.official?.ok||snap.research.replay?.datasetHash!==snap.research.manager.datasetHash))throw Error('Desktop export incomplete. Generate a new snapshot.');
+ let logoWarning=false;
  if(!snap){
-  if(saved&&!confirm('Replace the '+saved.count.toLocaleString()+' matches saved in this browser with '+data.length.toLocaleString()+' matches? Choose Cancel to keep the saved workspace.'))return;
+  if(obj.artwork!=null){
+   el('checking').textContent='Reading matches and logos…';
+   await new Promise(resolve=>setTimeout(resolve,0));
+  }
+  const logos=obj.artwork==null?null:artwork.prepare(obj.artwork);
+  const replace=[];
+  if(saved)replace.push(saved.count.toLocaleString()+' saved matches');
+  if(logos&&artwork.imported)replace.push('the imported logo library');
+  if(replace.length&&!confirm('Replace '+replace.join(' and ')+' in this browser? The new file contains '+data.length.toLocaleString()+' matches'+(logos?' and '+logos.images.size.toLocaleString()+' images':'')+'.'))return;
   temporary=!await persist(data);
+  if(logos)logoWarning=!await artwork.install(logos);
  }
  display(data,snap);
+ if(logoWarning)alert('Logos are available for this tab only. Keep the phone copy and check browser storage.');
  if(!snap&&temporary)alert(unavailable);
 }
 async function resume(auto){
@@ -141,8 +153,10 @@ async function resume(auto){
  try{record=await registry('load')}
  catch{throw Error(unavailable)}
  saved=record.meta;showSaved();
+ const filesOnly=auto&&location.hash==='#logoFile';
+ if(filesOnly)history.replaceState({},'',location.pathname);
  if(!saved){if(!auto)throw Error('No saved matches remain in this browser.');return}
- if(auto&&location.hash==='#logoFile')return;
+ if(filesOnly)return;
  validate(record.rows);
  if(saved.count!==record.rows.length)throw Error('The saved match count is inconsistent. Open a backup to recover your matches.');
  temporary=false;
@@ -158,10 +172,16 @@ async function onStart(task){
  finally{opening=false;el('start').inert=false;el('checking').hidden=true}
 }
 el('file').onchange=e=>{
- const file=e.target.files[0];e.target.value='';
+ const file=e.target.files[0];
  if(file)onStart(async()=>{
-  const text=await file.text();
-  await openData(/\.csv$/i.test(file.name)?{format:'fa.local.1',rows:csv(text)}:JSON.parse(text));
+  el('checking').textContent='Opening your file…';
+  el('checking').hidden=false;
+  try{
+   if(/\.falogos(?:\.gz)?$/i.test(file.name))throw Error('Use Import logos for a .falogos file.');
+   const text=await file.text();
+   const obj=/^\s*\{/.test(text)?JSON.parse(text):{format:'fa.local.1',rows:csv(text)};
+   await openData(obj);
+  }finally{e.target.value=''}
  });
 };
 el('blank').onclick=()=>onStart(()=>openData({format:'fa.local.1',rows:[]}));
@@ -171,11 +191,30 @@ el('removeSaved').onclick=()=>onStart(async()=>{
  saved=await registry('remove');showSaved();
 });
 el('go').onchange=e=>show(e.target.value);
-el('save').onclick=()=>{
- const link=document.createElement('a');link.download='FA_Local_'+new Date().toISOString().slice(0,10)+'.json';
- link.href=URL.createObjectURL(new Blob([JSON.stringify({format:'fa.local.1',rows})],{type:'application/json'}));
+function download(name,obj){
+ const link=document.createElement('a');
+ link.download=name+new Date().toISOString().slice(0,10)+'.json';
+ link.href=URL.createObjectURL(new Blob([JSON.stringify(obj)],{type:'application/json'}));
  document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+}
+el('save').onclick=()=>{
+ download('FA_Local_',{format:'fa.local.1',rows});
  dirty=false;update();el('status').textContent+=' · Check Downloads';
+};
+el('phone').onclick=async()=>{
+ if(snapshot||saving||transferring)return;
+ const detail=artwork.imported?'Download your matches and imported logos together?':'Download matches only? To include custom logos, import them on this computer first.';
+ if(!confirm(detail+' Transfer the JSON privately. On the phone, choose Open local file.'))return;
+ transferring=true;
+ const button=el('phone'),startRows=rows;
+ button.disabled=true;button.textContent='Preparing…';
+ try{
+  const library=await artwork.phoneLibrary();
+  if(rows!==startRows||saving)throw Error('Matches changed while preparing the copy. Try again.');
+  download('FA_Phone_',{format:'fa.local.1',rows,artwork:library});
+  update();el('status').textContent+=' · Check Downloads';
+ }catch(err){alert('Phone copy failed. '+err.message)}
+ finally{transferring=false;button.textContent='Phone copy';button.disabled=saving}
 };
 el('close').onclick=()=>{
  if(saving)return;
