@@ -37,8 +37,67 @@ function validate(data){
   seen.add(r.id);
  }
 }
+// One editable registry per site. A snapshot is always read-only and temporary.
+const dbName='fa-matches:'+new URL('./',location.href).pathname;
+let saved=null, saving=false, temporary=false, stale=false;
+const unavailable='Browser storage unavailable. Use Save copy to keep changes.';
+const conflict='Another tab changed the saved matches. Reload before editing. Your saved data was not overwritten.';
+class RegistryConflict extends Error {}
+
+// Check the revision and write the registry in one transaction. A stale tab
+// cannot overwrite a newer import, edit or removal, even if the counts match.
+function registry(mode,data){
+ return new Promise((resolve,reject)=>{
+  const req=indexedDB.open(dbName,1);
+  req.onupgradeneeded=()=>req.result.createObjectStore('registry');
+  req.onerror=()=>reject(req.error);
+  let blocked=false;
+  req.onblocked=()=>{blocked=true;reject(Error(unavailable))};
+  req.onsuccess=()=>{
+   const db=req.result;
+   if(blocked){db.close();return}
+   try{
+    const tx=db.transaction('registry',mode==='load'?'readonly':'readwrite');
+    const store=tx.objectStore('registry'),meta=store.get('meta');
+    const records=mode==='load'?store.get('rows'):null;
+    let changed=false,result;
+    tx.oncomplete=()=>resolve(records?{meta:meta.result||null,rows:records.result}:result);
+    tx.onabort=()=>reject(changed?new RegistryConflict(conflict):tx.error);
+    if(!records)meta.onsuccess=()=>{
+     if(meta.result?.revision!==saved?.revision){changed=true;tx.abort();return}
+     if(mode==='remove'){store.clear();result=null;return}
+     result={revision:crypto.randomUUID(),count:data.length};
+     store.put(data,'rows');store.put(result,'meta');
+    };
+   }catch(error){reject(error)}
+   finally{db.close()}
+  };
+ });
+}
+function showSaved(){
+ el('savedRow').hidden=!saved;
+ if(saved)el('resume').textContent='Resume · '+saved.count.toLocaleString()+(saved.count===1?' match':' matches');
+}
 function update(){
- el('status').textContent=(snapshot?'Read only · '+snapshot.at.slice(0,10):'Local research')+' · '+rows.length.toLocaleString()+(rows.length===1?' match':' matches')+(dirty?' · Unsaved changes':'');
+ const count=rows.length.toLocaleString()+(rows.length===1?' match':' matches');
+ const status=stale?'Updated in another tab · Reload':saving?'Saving…':temporary?'This tab only · Save a copy':'Saved in this browser';
+ el('status').textContent=(snapshot?'Read only · '+snapshot.at.slice(0,10):'Local research')+' · '+count+(snapshot?'':' · '+status);
+}
+function setSaving(state){
+ saving=state;
+ el('close').disabled=el('save').disabled=el('go').disabled=state;
+ if(rows)update();
+}
+async function persist(next){
+ try{
+  saved=await registry('write',next);
+  showSaved();
+  return true;
+ }catch(err){
+  if(err instanceof RegistryConflict){stale=true;throw err}
+  // A full disk or a disabled database must not disable local analysis.
+  return false;
+ }
 }
 function available(page){return Object.hasOwn(labels,page)&&(snapshot||localPages.includes(page))}
 function show(path,replace=false){
@@ -56,22 +115,61 @@ function show(path,replace=false){
  f.hidden=false;current=f;el('go').value=page==='strategy-match-details'?'':page;
  if(!replace&&location.hash!=='#'+key+u.hash)history.pushState({},'','#'+key+u.hash);
 }
-function openData(obj){
+function display(data,snap=null,route='matches'){
+ rows=data;snapshot=snap;dirty=false;stale=false;version++;window.workspace.cache={};
+ el('error').textContent='';el('go').replaceChildren(...Object.keys(labels).filter(k=>available(k)&&k!=='strategy-match-details').map(k=>new Option(labels[k],k)));
+ el('app').hidden=false;el('start').hidden=true;el('save').hidden=!!snap;
+ update();
+ const page=snap?'overview':route;
+ history.replaceState({},'','#'+page);show(page,true);
+}
+async function openData(obj){
  const snap=obj?.format==='fa.snapshot.1'?obj:null;
  if(!snap&&obj?.format!=='fa.local.1')throw Error('Open a Football Analytics workspace or a full Matches CSV.');
  const data=snap?snap.research?.matches:obj.rows;
  validate(data);
  if(snap&&(!Number.isFinite(Date.parse(snap.at))||snap.research.manager?.eligibilityPolicy!=='qualified-only-v1'||snap.research.manager?.eligibleCount!==snap.research.manager?.verifiedActiveRules?.length||snap.official?.researchReplayed!==false||snap.official?.summary?.recorded!==snap.official?.decisions?.length||!snap.at||!snap.research.manager?.verified||snap.health?.records!==data.length||!snap.official?.ok||snap.research.replay?.datasetHash!==snap.research.manager.datasetHash))throw Error('Desktop export incomplete. Generate a new snapshot.');
- rows=data;snapshot=snap;dirty=false;version++;window.workspace.cache={};
- el('error').textContent='';el('go').replaceChildren(...Object.keys(labels).filter(k=>available(k)&&k!=='strategy-match-details').map(k=>new Option(labels[k],k)));
- el('app').hidden=false;el('start').hidden=true;el('save').hidden=!!snap;
- update();show(snap?'overview':'matches');
+ if(!snap){
+  if(saved&&!confirm('Replace the '+saved.count.toLocaleString()+' matches saved in this browser with '+data.length.toLocaleString()+' matches? Choose Cancel to keep the saved workspace.'))return;
+  temporary=!await persist(data);
+ }
+ display(data,snap);
+ if(!snap&&temporary)alert(unavailable);
 }
-el('file').onchange=async e=>{
- try{const f=e.target.files[0];if(!f)return;const text=await f.text();openData(/\.csv$/i.test(f.name)?{format:'fa.local.1',rows:csv(text)}:JSON.parse(text))}
- catch(err){el('error').textContent=err.message}finally{e.target.value=''}
+async function resume(auto){
+ let record;
+ try{record=await registry('load')}
+ catch{throw Error(unavailable)}
+ saved=record.meta;showSaved();
+ if(!saved){if(!auto)throw Error('No saved matches remain in this browser.');return}
+ if(auto&&location.hash==='#logoFile')return;
+ validate(record.rows);
+ if(saved.count!==record.rows.length)throw Error('The saved match count is inconsistent. Open a backup to recover your matches.');
+ temporary=false;
+ const route=location.hash.slice(1);
+ display(record.rows,null,auto&&localPages.includes(route)&&route!=='strategy-match-details'?route:'matches');
+}
+let opening=false;
+async function onStart(task){
+ if(opening||rows)return;
+ opening=true;el('start').inert=true;el('error').textContent='';
+ try{await artwork.ready;await task()}
+ catch(err){el('error').textContent=err.message||unavailable}
+ finally{opening=false;el('start').inert=false;el('checking').hidden=true}
+}
+el('file').onchange=e=>{
+ const file=e.target.files[0];e.target.value='';
+ if(file)onStart(async()=>{
+  const text=await file.text();
+  await openData(/\.csv$/i.test(file.name)?{format:'fa.local.1',rows:csv(text)}:JSON.parse(text));
+ });
 };
-el('blank').onclick=()=>openData({format:'fa.local.1',rows:[]});
+el('blank').onclick=()=>onStart(()=>openData({format:'fa.local.1',rows:[]}));
+el('resume').onclick=()=>onStart(()=>resume(false));
+el('removeSaved').onclick=()=>onStart(async()=>{
+ if(!saved||!confirm('Remove the saved match registry from this browser? This cannot be undone. Downloaded files and logos will stay intact.'))return;
+ saved=await registry('remove');showSaved();
+});
 el('go').onchange=e=>show(e.target.value);
 el('save').onclick=()=>{
  const link=document.createElement('a');link.download='FA_Local_'+new Date().toISOString().slice(0,10)+'.json';
@@ -80,13 +178,16 @@ el('save').onclick=()=>{
  dirty=false;update();el('status').textContent+=' · Check Downloads';
 };
 el('close').onclick=()=>{
- if(dirty&&!confirm('Discard unsaved local changes?'))return;
+ if(saving)return;
+ if((dirty||current?.contentWindow?.FADirty)&&!confirm('Discard changes that have not been saved?'))return;
  for(const f of frames.values())f.remove();frames.clear();rows=snapshot=current=null;window.workspace.cache={};dirty=false;
- history.replaceState({},'',location.pathname);el('app').hidden=true;el('start').hidden=false;el('error').textContent='';
+ history.replaceState({},'',location.pathname);el('app').hidden=true;el('start').hidden=false;el('error').textContent='';showSaved();
 };
-addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
+addEventListener('beforeunload',e=>{if(dirty||saving){e.preventDefault();e.returnValue=''}});
 addEventListener('popstate',()=>{if(rows)show(location.hash.slice(1)||(snapshot?'overview':'matches'),true)});
-function change(path,method,item,headers){
+async function change(path,method,item,headers){
+ if(!rows||saving)throw Error('Wait for the current save to finish.');
+ if(stale)throw new RegistryConflict(conflict);
  if(snapshot)throw Error('This snapshot is read only.');
  const id=method==='POST'?item?.[0]?.id:decodeURIComponent(path.slice('/api/matches/'.length));
  const i=rows.findIndex(r=>r.id===id), old=rows[i];
@@ -98,9 +199,15 @@ function change(path,method,item,headers){
   next[i]={...old,...item,revision:rev=old.revision+1};
  }else if(old&&method==='DELETE'&&Number(headers.get('If-Match'))===old.revision)next.splice(i,1);
  else throw Error('Record changed or unavailable. Refresh the match list.');
- validate(next);rows=next;dirty=true;version++;update();
- for(const [k,f] of frames)if(f!==current){f.remove();frames.delete(k)}
- window.workspace.cache={};return {ok:true,local:true,revisions:{[id]:rev}};
+ validate(next);
+ setSaving(true);
+ try{
+  temporary=!await persist(next);
+  rows=next;dirty=temporary;version++;
+  for(const [k,f] of frames)if(f!==current){f.remove();frames.delete(k)}
+  window.workspace.cache={};
+  return {ok:true,local:true,autoSaved:!temporary,revisions:{[id]:rev}};
+ }finally{setSaving(false)}
 }
 window.workspace={isLogoURL:url=>artwork.has(url),cache:{},show,available,get snapshot(){return !!snapshot},get version(){return version},
  request(path,params,method,body,headers){
@@ -135,3 +242,5 @@ if('serviceWorker' in navigator){
   el('ready').textContent='Offline pages ready';
  }).catch(()=>{el('ready').textContent='Offline cache unavailable'});
 }
+
+void onStart(()=>resume(true));

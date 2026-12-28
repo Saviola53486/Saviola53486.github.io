@@ -3,7 +3,7 @@
 const artwork=(()=>{
  const byId=id=>document.getElementById(id);
  const label=byId('logoStatus'),picker=byId('logoFile'),reset=byId('resetLogos');
- const inputs=['file','blank','logoFile','resetLogos'].map(byId);
+ const inputs=['file','blank','logoFile','resetLogos','resume','removeSaved'].map(byId);
  let current;
  const object=x=>x && typeof x==='object' && !Array.isArray(x);
  function prepare(pack){
@@ -66,7 +66,7 @@ const artwork=(()=>{
    };
   });
  }
- function busy(state){for(const input of inputs)input.disabled=state}
+ function busy(state){for(const input of inputs)if(input)input.disabled=state}
  const builtIn=()=>activate(prepare(window.faIncludedLogos),'Included');
  const ready=(async()=>{
   busy(true);

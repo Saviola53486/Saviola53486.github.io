@@ -1,7 +1,7 @@
 'use strict';
 const root=self.registration.scope;
 const prefix='fa-pages:'+root+':';
-const release='2a46847b669cf967';
+const release='a1dde8075081020d';
 const cacheName=prefix+release;
 
 const files=["analytics.html", "app-client.js", "bridge.js", "index.html", "logos.js", "logo-library.js", "match-utils.js", "matches.html", "matches.js", "official-predictions.html", "overview.html", "plan1.html", "plan2.html", "plan3.html", "sidebar.css", "sidebar.js", "strategies.html", "strategy-lifecycle.js", "strategy-match-details.html", "workspace.js"].map(p=>new URL(p,root).href);

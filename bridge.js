@@ -12,7 +12,7 @@
   const method=String(options.method||'GET').toUpperCase();
   if(url.origin!==location.origin||!url.pathname.startsWith('/api/'))return answer({error:'Only local data is available.'},403);
   try{
-   const obj=host.request(url.pathname,url.searchParams,method,options.body?JSON.parse(options.body):null,new Headers(options.headers));
+   const obj=await host.request(url.pathname,url.searchParams,method,options.body?JSON.parse(options.body):null,new Headers(options.headers));
    if(obj===undefined)return answer({error:'A desktop export is required for this section.'},503);
    return answer(obj,200,!(url.pathname==='/api/ui-theme'||(!host.snapshot&&location.pathname.endsWith('/matches.html'))));
   }catch(e){return answer({error:e.message},409)}

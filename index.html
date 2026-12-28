@@ -10,15 +10,23 @@
 #logoFile{position:absolute;width:1px;height:1px;opacity:0}
 #logoFile:focus-visible+label{outline:3px solid orange}
 input:disabled+label.file{opacity:.65;cursor:progress}
+#savedRow{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:18px 0 0}
+#savedRow+#actions{margin-top:12px}
+#resume{background:#106353;color:#fff;border-color:#106353}
+#removeSaved{padding:7px;background:none;border:none;color:#913a35;font-size:13px}
+#checking{font-size:14px;color:#1759a6}
+#status{line-height:1.35}
 </style></head><body>
 <main id="start"><article><div class="eyebrow"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="2"><rect width="48" height="48" rx="13" fill="#126a5a"/><rect x="7" y="11" width="34" height="26" rx="2"/><path d="M24 11v26M7 18h6v12H7m34-12h-6v12h6"/><circle cx="24" cy="24" r="6"/></svg>FOOTBALL ANALYTICS</div>
 <h1>Open your match registry</h1><p>Choose a full Matches CSV to analyse Plans 1, 2 and 3, or open a saved workspace. A desktop snapshot also shows recorded predictions and saved Manager history.</p>
+<p role="status" id="checking">Checking for a saved workspace…</p>
+<div hidden id="savedRow"><button id="resume">Resume</button><button id="removeSaved">Remove saved matches</button></div>
 <div id="actions"><input id="file" type="file" accept=".csv,.json,.fa"><label class="file" for="file">Open local file</label><button id="blank">Start empty</button></div>
 <div class="logo-tools"><strong>Team crests &amp; country logos</strong>
 <p id="logoStatus" role="status">Loading logos…</p>
 <input type="file" id="logoFile" accept=".falogos"><label class="file" for="logoFile">Import logos</label>
 <button type="button" id="resetLogos" hidden>Use included logos</button>
 <p>Import a .falogos file from SAVIOLA to use your latest artwork on this device.</p></div>
-<p role="alert" id="error"></p><small><strong id="ready"></strong> <br>Matches stay in this tab. Imported logos are saved in this browser when available. Save a copy before closing to keep your changes. Local matches never update the desktop database or create official predictions.</small></article></main>
-<section hidden id="app"><header id="top"><span id="status" role="status"></span><select id="go" aria-label="Open page"></select><button id="save" class="primary">Save copy</button><button id="close">Close</button></header></section>
+<p role="alert" id="error"></p><small><strong id="ready"></strong> <br>Local matches save and reopen in this browser. Use Save copy for a backup before clearing site data. Read-only snapshots open temporarily. Nothing syncs to the desktop.</small></article></main>
+<section hidden id="app"><header id="top"><span id="status" role="status"></span><select id="go" aria-label="Open page"></select><button id="save" class="primary">Save copy</button><button id="close" title="Return to files and logos">Close</button></header></section>
 <script src="logo-library.js"></script><script src="logos.js"></script><script src="workspace.js"></script></body></html>

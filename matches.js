@@ -1324,7 +1324,7 @@ async function submitNewMatch(event){
    setAddBusy(true);const result=await apiWrite('/api/matches','POST',[record]);
    pendingCountryLogos.add=null;pendingNewLogos={home:null,away:null};
   document.getElementById('addForm').classList.add('hidden');window.FADirty=false;await loadMatches(true);await refreshCountryLogos();
-  alert('Local workspace updated. Use Save copy to keep the changes.');
+  alert(result.autoSaved?'Match changes saved in this browser.':'Automatic saving is unavailable. Use Save copy to keep your changes.');
  }catch(error){
   alert(error.message);
  }finally{setAddBusy(false)}
@@ -1360,7 +1360,7 @@ async function submitEditedMatch(event){
    setEditBusy(true);showEditNotice('');const result=await apiWrite('/api/matches/'+encodeURIComponent(editingMatchId),'PUT',record);
    editingRevision=result.revisions[editingMatchId];pendingCountryLogos.edit=null;editCountryLogoRemoval=false;
   setEditBusy(false);closeEditModal();window.FADirty=false;await loadMatches(true);await refreshCountryLogos();
-  alert('Local workspace updated. Use Save copy to keep the changes.');
+  alert(result.autoSaved?'Match changes saved in this browser.':'Automatic saving is unavailable. Use Save copy to keep your changes.');
  }catch(error){
   showEditNotice(error.message,error.status===409||error.status===428);alert(error.message);
  }finally{setEditBusy(false)}
@@ -1382,7 +1382,7 @@ async function deleteMatch(m){
    return;
  }
  if(!confirm(`Delete this match from the local copy?\n\n${m.home} vs ${m.away}\nMatch ID: ${m.id}`))return;
- try{const result=await apiWrite('/api/matches/'+encodeURIComponent(m.id),'DELETE',undefined,{'If-Match':String(m.revision)});await loadMatches(true);alert('Local workspace updated. Use Save copy to keep the changes.')}
+ try{const result=await apiWrite('/api/matches/'+encodeURIComponent(m.id),'DELETE',undefined,{'If-Match':String(m.revision)});await loadMatches(true);alert(result.autoSaved?'Match changes saved in this browser.':'Automatic saving is unavailable. Use Save copy to keep your changes.')}
  catch(error){alert(error.message);if(error.status===409||error.status===404)await loadMatches(true)}
 }
 async function updatePendingDeletions(){
